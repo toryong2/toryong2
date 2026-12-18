@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인스타 UI 배너 제작툴 (830×250)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+@font-face{font-family:"Grand Hotel";src:url("https://cdn.jsdelivr.net/npm/@fontsource/grand-hotel@5/files/grand-hotel-latin-400-normal.woff2") format("woff2");font-weight:400;font-display:block}
+:root{--bg:#f3f4f6;--card:#fff;--line:#e3e5e8;--ink:#1d1f23;--sub:#6b7078;--acc:#0095f6}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:13px}
+.top{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);padding:12px 20px 10px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:1300px;margin:0 auto}
+.bar h1{font-size:15px;margin:0 12px 0 0;font-weight:700}
+button,.btn{font:inherit;border:1px solid var(--line);background:#fff;border-radius:7px;padding:6px 11px;cursor:pointer;color:var(--ink)}
+button:hover{background:#f7f8fa}
+button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+button.primary:hover{background:#0083d8}
+button:disabled{opacity:.5;cursor:default}
+select,input[type=text],input[type=number]{font:inherit;border:1px solid var(--line);border-radius:6px;padding:5px 7px;background:#fff;color:var(--ink)}
+.stagewrap{max-width:1300px;margin:10px auto 0}
+.stage{background:repeating-conic-gradient(#e9ebee 0 25%,#f6f7f8 0 50%) 0 0/16px 16px;border:1px solid var(--line);border-radius:8px;padding:10px;display:flex;justify-content:center}
+#cv{width:100%;max-width:min(1000px,calc((100vh - 230px) * 3.32));aspect-ratio:830/250;display:block;box-shadow:0 1px 4px rgba(0,0,0,.12);background:#fff}
+.timeline{display:flex;align-items:center;gap:10px;margin-top:8px}
+.timeline input{flex:1}
+.mono{font-variant-numeric:tabular-nums;color:var(--sub);min-width:92px;text-align:right}
+.spacer{flex:1}
+.status{color:var(--sub);font-size:12px}
+.prog{height:4px;background:var(--line);border-radius:2px;overflow:hidden;width:160px;display:none}
+.prog i{display:block;height:100%;width:0;background:var(--acc)}
+main{max-width:1300px;margin:16px auto 60px;padding:0 20px;display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:14px;align-items:start}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+section h2{font-size:14px;margin:0 0 4px}
+section .hint{color:var(--sub);font-size:12px;margin:0 0 10px;line-height:1.5}
+.row{display:flex;gap:8px;align-items:center;margin:6px 0}
+.row label{width:96px;color:var(--sub);flex:none}
+.row input[type=text]{flex:1;min-width:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.slot{display:grid;grid-template-columns:76px 1fr;gap:10px;padding:8px;border:1px solid var(--line);border-radius:8px;margin:8px 0;background:#fafbfc}
+.slot canvas{width:76px;height:76px;border-radius:6px;background:#eee;display:block}
+.slot.portrait canvas{height:95px}
+.slot .head{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.slot .name{font-weight:600}
+.slot .meta{color:var(--sub);font-size:11.5px}
+.slot .ctl{display:grid;grid-template-columns:44px 1fr 38px;gap:2px 6px;align-items:center;margin-top:6px;font-size:11.5px;color:var(--sub)}
+.slot .ctl input[type=range]{width:100%}
+.slot .small{padding:3px 8px;font-size:12px}
+.slot .dur{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:12px;color:var(--sub)}
+.slot .dur input{width:64px}
+.grid6{display:grid;grid-template-columns:1fr;gap:0}
+.slot>div{min-width:0}
+.slot .ctl input[type=range]{min-width:0}
+.add{width:100%;margin-top:4px;border-style:dashed;color:var(--sub)}
+.warn{background:#fff7e6;border:1px solid #f3d9a4;color:#7a5200;border-radius:8px;padding:8px 10px;font-size:12px;margin:8px auto 0;max-width:1300px;display:none}
+textarea{font:inherit;width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 7px;resize:vertical;min-height:44px}
+.chk{display:flex;align-items:center;gap:6px}
+</style>
+</head>
+<body>
+<div class="top">
+  <div class="bar">
+    <h1>인스타 UI 배너 제작툴</h1>
+    <button id="btnPlay" class="primary">▶ 재생</button>
+    <button id="btnRestart">처음으로</button>
+    <label class="chk"><input type="checkbox" id="loop" checked> 반복</label>
+    <span class="spacer"></span>
+    <label>프레임 <select id="fps"><option>10</option><option>24</option><option selected>30</option></select></label>
+    <label>크기 <select id="scale"><option value="2" selected>1660×500 (2배)</option><option value="1">830×250</option></select></label>
+    <label>화질 <select id="bitrate"><option value="4000000">보통</option><option value="8000000" selected>높음</option><option value="14000000">최고</option></select></label>
+    <div class="prog" id="prog"><i></i></div>
+    <span class="status" id="status"></span>
+    <button id="btnExport" class="primary">⬇ 동영상 저장</button>
+  </div>
+  <div class="stagewrap">
+    <div class="stage"><canvas id="cv" width="1660" height="500"></canvas></div>
+    <div class="timeline"><input type="range" id="scrub" min="0" max="1000" value="0" step="1"><span class="mono" id="time">0.0 / 0.0초</span></div>
+  </div>
+  <div class="warn" id="warn"></div>
+</div>
+
+<main>
+  <section>
+    <h2>① 프로필</h2>
+    <p class="hint">시작 화면 상단의 프로필 영역이에요. 프로필 사진은 팝업 게시물과 우상단 아이콘에도 같이 쓰여요.</p>
+    <div id="slotAvatar"></div>
+    <div class="row"><label>아이디</label><input type="text" data-k="id"></div>
+    <div class="row"><label>이름</label><input type="text" data-k="name"></div>
+    <div class="row"><label>인증 배지</label><label class="chk" style="width:auto"><input type="checkbox" data-k="verified"> 표시</label></div>
+    <div class="row"><label>게시물</label><div class="pair" style="flex:1"><input type="text" data-k="postsL"><input type="text" data-k="postsN"></div></div>
+    <div class="row"><label>팔로워</label><div class="pair" style="flex:1"><input type="text" data-k="followersL"><input type="text" data-k="followersN"></div></div>
+    <div class="row"><label>팔로우</label><div class="pair" style="flex:1"><input type="text" data-k="followingL"><input type="text" data-k="followingN"></div></div>
+  </section>
+
+  <section>
+    <h2>② 상단바 · UI 문구</h2>
+    <p class="hint">나라별 버전을 만들 때 여기 문구를 바꾸면 돼요. 로고는 글자로 두거나 이미지로 바꿀 수 있어요.</p>
+    <div class="row"><label>로고 글자</label><input type="text" data-k="logo"></div>
+    <div id="slotLogo"></div>
+    <div class="row"><label>팔로우 버튼</label><input type="text" data-k="follow"></div>
+    <div class="row"><label>탭 이름</label><div style="flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:4px"><input type="text" data-k="tab1"><input type="text" data-k="tab2"><input type="text" data-k="tab3"><input type="text" data-k="tab4"></div></div>
+    <div class="row"><label>팝업 팔로우</label><input type="text" data-k="popFollow"></div>
+    <div class="row"><label>게시 시간</label><input type="text" data-k="popTime"></div>
+    <div class="row"><label>댓글 입력칸</label><input type="text" data-k="comment"></div>
+    <div class="row"><label>게시 버튼</label><input type="text" data-k="postBtn"></div>
+  </section>
+
+  <section>
+    <h2>③ 피드 그리드 (6칸)</h2>
+    <p class="hint">스크롤로 1줄(1~3), 2줄(4~6) 순서로 보여요. 사진·영상(mp4)·GIF 모두 넣을 수 있어요.</p>
+    <div class="grid6" id="slotsGrid"></div>
+  </section>
+
+  <section>
+    <h2>④ 게시물 팝업 1 · 옆으로 넘김</h2>
+    <p class="hint">그리드 2줄째에서 팝업이 열리고 미디어가 옆으로 밀리며 넘어가요. 미디어는 4:5 세로 비율로 잘려요. 초를 늘리거나 줄이면 전체 길이도 같이 바뀌어요.</p>
+    <div class="row"><label>캡션 (선택)</label><textarea data-k="capA" placeholder="비워두면 레퍼런스처럼 아이디만 나와요"></textarea></div>
+    <div id="slotsA"></div>
+    <button class="add" data-add="A">+ 미디어 추가</button>
+  </section>
+
+  <section>
+    <h2>⑤ 게시물 팝업 2 · 겹쳐 바뀜</h2>
+    <p class="hint">팝업 1이 닫힌 뒤 열리고 미디어가 페이드로 바뀌어요. 마지막 미디어가 끝나면 팝업이 아래로 작아지며 닫혀요.</p>
+    <div class="row"><label>캡션 (선택)</label><textarea data-k="capB" placeholder="비워두면 레퍼런스처럼 아이디만 나와요"></textarea></div>
+    <div id="slotsB"></div>
+    <button class="add" data-add="B">+ 미디어 추가</button>
+  </section>
+
+  <section>
+    <h2>⑥ 문구 설정 저장 · 불러오기</h2>
+    <p class="hint">글자와 숫자, 미디어 위치·길이 설정을 파일로 저장해요. 사진·영상 파일 자체는 저장되지 않으니 불러온 뒤 다시 넣어 주세요. 한국어 설정을 저장해 두고 일본어·대만어 버전을 따로 만들 때 쓰면 편해요.</p>
+    <div class="row"><button id="btnSave">설정 저장 (.json)</button><button id="btnLoad">설정 불러오기</button><input type="file" id="fileLoad" accept=".json,application/json" hidden></div>
+  </section>
+</main>
+
+<script>"use strict";var Mp4Muxer=(()=>{var we=Object.defineProperty,at=Object.getOwnPropertyDescriptor,nt=Object.getOwnPropertyNames,ot=Object.prototype.hasOwnProperty,ht=(e,t)=>{for(var s in t)we(e,s,{get:t[s],enumerable:!0})},lt=(e,t,s,r)=>{if(t&&typeof t=="object"||typeof t=="function")for(let a of nt(t))!ot.call(e,a)&&a!==s&&we(e,a,{get:()=>t[a],enumerable:!(r=at(t,a))||r.enumerable});return e},ft=e=>lt(we({},"__esModule",{value:!0}),e),ve=(e,t,s)=>{if(!t.has(e))throw TypeError("Cannot "+s)},i=(e,t,s)=>(ve(e,t,"read from private field"),s?s.call(e):t.get(e)),d=(e,t,s)=>{if(t.has(e))throw TypeError("Cannot add the same private member more than once");t instanceof WeakSet?t.add(e):t.set(e,s)},C=(e,t,s,r)=>(ve(e,t,"write to private field"),r?r.call(e,s):t.set(e,s),s),ut=(e,t,s,r)=>({set _(a){C(e,t,a,s)},get _(){return i(e,t,r)}}),m=(e,t,s)=>(ve(e,t,"access private method"),s),Re={};ht(Re,{ArrayBufferTarget:()=>qe,FileSystemWritableFileStreamTarget:()=>Xe,Muxer:()=>vi,StreamTarget:()=>Te});var p=new Uint8Array(8),z=new DataView(p.buffer),y=e=>[(e%256+256)%256],c=e=>(z.setUint16(0,e,!1),[p[0],p[1]]),dt=e=>(z.setInt16(0,e,!1),[p[0],p[1]]),Pe=e=>(z.setUint32(0,e,!1),[p[1],p[2],p[3]]),n=e=>(z.setUint32(0,e,!1),[p[0],p[1],p[2],p[3]]),mt=e=>(z.setInt32(0,e,!1),[p[0],p[1],p[2],p[3]]),x=e=>(z.setUint32(0,Math.floor(e/2**32),!1),z.setUint32(4,e,!1),[p[0],p[1],p[2],p[3],p[4],p[5],p[6],p[7]]),ge=e=>(z.setInt16(0,2**8*e,!1),[p[0],p[1]]),A=e=>(z.setInt32(0,2**16*e,!1),[p[0],p[1],p[2],p[3]]),ye=e=>(z.setInt32(0,2**30*e,!1),[p[0],p[1],p[2],p[3]]),E=(e,t=!1)=>{let s=Array(e.length).fill(null).map((r,a)=>e.charCodeAt(a));return t&&s.push(0),s},se=e=>e&&e[e.length-1],Ce=e=>{let t;for(let s of e)(!t||s.presentationTimestamp>t.presentationTimestamp)&&(t=s);return t},O=(e,t,s=!0)=>{let r=e*t;return s?Math.round(r):r},Le=e=>{let t=e*(Math.PI/180),s=Math.cos(t),r=Math.sin(t);return[s,r,0,-r,s,0,0,0,1]},Ve=Le(0),je=e=>[A(e[0]),A(e[1]),ye(e[2]),A(e[3]),A(e[4]),ye(e[5]),A(e[6]),A(e[7]),ye(e[8])],X=e=>!e||typeof e!="object"?e:Array.isArray(e)?e.map(X):Object.fromEntries(Object.entries(e).map(([t,s])=>[t,X(s)])),V=e=>e>=0&&e<2**32,v=(e,t,s)=>({type:e,contents:t&&new Uint8Array(t.flat(10)),children:s}),w=(e,t,s,r,a)=>v(e,[y(t),Pe(s),r??[]],a),pt=e=>{let t=512;return e.fragmented?v("ftyp",[E("iso5"),n(t),E("iso5"),E("iso6"),E("mp41")]):v("ftyp",[E("isom"),n(t),E("isom"),e.holdsAvc?E("avc1"):[],E("mp41")])},Se=e=>({type:"mdat",largeSize:e}),ct=e=>({type:"free",size:e}),re=(e,t,s=!1)=>v("moov",null,[wt(t,e),...e.map(r=>vt(r,t)),s?Gt(e):null]),wt=(e,t)=>{let s=O(Math.max(0,...t.filter(l=>l.samples.length>0).map(l=>{const u=Ce(l.samples);return u.presentationTimestamp+u.duration})),Ae),r=Math.max(...t.map(l=>l.id))+1,a=!V(e)||!V(s),o=a?x:n;return w("mvhd",+a,0,[o(e),o(e),n(Ae),o(s),A(1),ge(1),Array(10).fill(0),je(Ve),Array(24).fill(0),n(r)])},vt=(e,t)=>v("trak",null,[gt(e,t),yt(e,t)]),gt=(e,t)=>{let s=Ce(e.samples),r=O(s?s.presentationTimestamp+s.duration:0,Ae),a=!V(t)||!V(r),o=a?x:n,l;return e.info.type==="video"?l=typeof e.info.rotation=="number"?Le(e.info.rotation):e.info.rotation:l=Ve,w("tkhd",+a,3,[o(t),o(t),n(e.id),n(0),o(r),Array(8).fill(0),c(0),c(0),ge(e.info.type==="audio"?1:0),c(0),je(l),A(e.info.type==="video"?e.info.width:0),A(e.info.type==="video"?e.info.height:0)])},yt=(e,t)=>v("mdia",null,[Ct(e,t),St(e.info.type==="video"?"vide":"soun"),Tt(e)]),Ct=(e,t)=>{let s=Ce(e.samples),r=O(s?s.presentationTimestamp+s.duration:0,e.timescale),a=!V(t)||!V(r),o=a?x:n;return w("mdhd",+a,0,[o(t),o(t),n(e.timescale),o(r),c(21956),c(0)])},St=e=>w("hdlr",0,0,[E("mhlr"),E(e),n(0),n(0),n(0),E("mp4-muxer-hdlr",!0)]),Tt=e=>v("minf",null,[e.info.type==="video"?bt():_t(),kt(),At(e)]),bt=()=>w("vmhd",0,1,[c(0),c(0),c(0),c(0)]),_t=()=>w("smhd",0,0,[c(0),c(0)]),kt=()=>v("dinf",null,[Et()]),Et=()=>w("dref",0,0,[n(1)],[zt()]),zt=()=>w("url ",0,1),At=e=>{const t=e.compositionTimeOffsetTable.length>1||e.compositionTimeOffsetTable.some(s=>s.sampleCompositionTimeOffset!==0);return v("stbl",null,[Ot(e),Vt(e),jt(e),$t(e),Ht(e),qt(e),t?Xt(e):null])},Ot=e=>w("stsd",0,0,[n(1)],[e.info.type==="video"?Mt(ri[e.info.codec],e):Rt(ni[e.info.codec],e)]),Mt=(e,t)=>v(e,[Array(6).fill(0),c(1),c(0),c(0),Array(12).fill(0),c(t.info.width),c(t.info.height),n(4718592),n(4718592),n(0),c(1),Array(32).fill(0),c(24),dt(65535)],[ai[t.info.codec](t),t.info.decoderConfig.colorSpace?Ut(t):null]),Bt={bt709:1,bt470bg:5,smpte170m:6},It={bt709:1,smpte170m:6,"iec61966-2-1":13},Dt={rgb:0,bt709:1,bt470bg:5,smpte170m:6},Ut=e=>v("colr",[E("nclx"),c(Bt[e.info.decoderConfig.colorSpace.primaries]),c(It[e.info.decoderConfig.colorSpace.transfer]),c(Dt[e.info.decoderConfig.colorSpace.matrix]),y((e.info.decoderConfig.colorSpace.fullRange?1:0)<<7)]),xt=e=>e.info.decoderConfig&&v("avcC",[...new Uint8Array(e.info.decoderConfig.description)]),Wt=e=>e.info.decoderConfig&&v("hvcC",[...new Uint8Array(e.info.decoderConfig.description)]),Ft=e=>{if(!e.info.decoderConfig)return null;let t=e.info.decoderConfig;if(!t.colorSpace)throw new Error("'colorSpace' is required in the decoder config for VP9.");let s=t.codec.split("."),r=Number(s[1]),a=Number(s[2]),u=(Number(s[3])<<4)+(0<<1)+Number(t.colorSpace.fullRange);return w("vpcC",1,0,[y(r),y(a),y(u),y(2),y(2),y(2),c(0)])},Nt=()=>{let s=(1<<7)+1;return v("av1C",[s,0,0,0])},Rt=(e,t)=>v(e,[Array(6).fill(0),c(1),c(0),c(0),n(0),c(t.info.numberOfChannels),c(16),c(0),c(0),A(t.info.sampleRate)],[oi[t.info.codec](t)]),Pt=e=>{let t=new Uint8Array(e.info.decoderConfig.description);return w("esds",0,0,[n(58753152),y(32+t.byteLength),c(1),y(0),n(75530368),y(18+t.byteLength),y(64),y(21),Pe(0),n(130071),n(130071),n(92307584),y(t.byteLength),...t,n(109084800),y(1),y(2)])},Lt=e=>{let t=3840,s=0;const r=e.info.decoderConfig?.description;if(r){if(r.byteLength<18)throw new TypeError("Invalid decoder description provided for Opus; must be at least 18 bytes long.");const a=ArrayBuffer.isView(r)?new DataView(r.buffer,r.byteOffset,r.byteLength):new DataView(r);t=a.getUint16(10,!0),s=a.getInt16(14,!0)}return v("dOps",[y(0),y(e.info.numberOfChannels),c(t),n(e.info.sampleRate),ge(s),y(0)])},Vt=e=>w("stts",0,0,[n(e.timeToSampleTable.length),e.timeToSampleTable.map(t=>[n(t.sampleCount),n(t.sampleDelta)])]),jt=e=>{if(e.samples.every(s=>s.type==="key"))return null;let t=[...e.samples.entries()].filter(([,s])=>s.type==="key");return w("stss",0,0,[n(t.length),t.map(([s])=>n(s+1))])},$t=e=>w("stsc",0,0,[n(e.compactlyCodedChunkTable.length),e.compactlyCodedChunkTable.map(t=>[n(t.firstChunk),n(t.samplesPerChunk),n(1)])]),Ht=e=>w("stsz",0,0,[n(0),n(e.samples.length),e.samples.map(t=>n(t.size))]),qt=e=>e.finalizedChunks.length>0&&se(e.finalizedChunks).offset>=2**32?w("co64",0,0,[n(e.finalizedChunks.length),e.finalizedChunks.map(t=>x(t.offset))]):w("stco",0,0,[n(e.finalizedChunks.length),e.finalizedChunks.map(t=>n(t.offset))]),Xt=e=>w("ctts",0,0,[n(e.compositionTimeOffsetTable.length),e.compositionTimeOffsetTable.map(t=>[n(t.sampleCount),n(t.sampleCompositionTimeOffset)])]),Gt=e=>v("mvex",null,e.map(Zt)),Zt=e=>w("trex",0,0,[n(e.id),n(1),n(0),n(0),n(0)]),$e=(e,t)=>v("moof",null,[Kt(e),...t.map(Qt)]),Kt=e=>w("mfhd",0,0,[n(e)]),He=e=>{let t=0,s=0,r=0,a=0,o=e.type==="delta";return s|=+o,o?t|=1:t|=2,t<<24|s<<16|r<<8|a},Qt=e=>v("traf",null,[Jt(e),Yt(e),ei(e)]),Jt=e=>{let t=0;t|=8,t|=16,t|=32,t|=131072;let s=e.currentChunk.samples[1]??e.currentChunk.samples[0],r={duration:s.timescaleUnitsToNextSample,size:s.size,flags:He(s)};return w("tfhd",0,t,[n(e.id),n(r.duration),n(r.size),n(r.flags)])},Yt=e=>w("tfdt",1,0,[x(O(e.currentChunk.startTimestamp,e.timescale))]),ei=e=>{let t=e.currentChunk.samples.map(D=>D.timescaleUnitsToNextSample),s=e.currentChunk.samples.map(D=>D.size),r=e.currentChunk.samples.map(He),a=e.currentChunk.samples.map(D=>O(D.presentationTimestamp-D.decodeTimestamp,e.timescale)),o=new Set(t),l=new Set(s),u=new Set(r),g=new Set(a),b=u.size===2&&r[0]!==r[1],U=o.size>1,ie=l.size>1,st=!b&&u.size>1,rt=g.size>1||[...g].some(D=>D!==0),L=0;return L|=1,L|=4*+b,L|=256*+U,L|=512*+ie,L|=1024*+st,L|=2048*+rt,w("trun",1,L,[n(e.currentChunk.samples.length),n(e.currentChunk.offset-e.currentChunk.moofOffset||0),b?n(r[0]):[],e.currentChunk.samples.map((D,ce)=>[U?n(t[ce]):[],ie?n(s[ce]):[],st?n(r[ce]):[],rt?mt(a[ce]):[]])])},ti=e=>v("mfra",null,[...e.map(ii),si()]),ii=(e,t)=>w("tfra",1,0,[n(e.id),n(63),n(e.finalizedChunks.length),e.finalizedChunks.map(r=>[x(O(r.startTimestamp,e.timescale)),x(r.moofOffset),n(t+1),n(1),n(1)])]),si=()=>w("mfro",0,0,[n(0)]),ri={avc:"avc1",hevc:"hvc1",vp9:"vp09",av1:"av01"},ai={avc:xt,hevc:Wt,vp9:Ft,av1:Nt},ni={aac:"mp4a",opus:"Opus"},oi={aac:Pt,opus:Lt},hi=Symbol("isTarget"),ae=class{},qe=class extends ae{constructor(){super(...arguments),this.buffer=null}},Te=class extends ae{constructor(e){if(super(),this.options=e,typeof e!="object")throw new TypeError("StreamTarget requires an options object to be passed to its constructor.");if(e.onData){if(typeof e.onData!="function")throw new TypeError("options.onData, when provided, must be a function.");if(e.onData.length<2)throw new TypeError("options.onData, when provided, must be a function that takes in at least two arguments (data and position). Ignoring the position argument, which specifies the byte offset at which the data is to be written, can lead to broken outputs.")}if(e.chunked!==void 0&&typeof e.chunked!="boolean")throw new TypeError("options.chunked, when provided, must be a boolean.");if(e.chunkSize!==void 0&&(!Number.isInteger(e.chunkSize)||e.chunkSize<1024))throw new TypeError("options.chunkSize, when provided, must be an integer and not smaller than 1024.")}},Xe=class extends ae{constructor(e,t){if(super(),this.stream=e,this.options=t,!(e instanceof FileSystemWritableFileStream))throw new TypeError("FileSystemWritableFileStreamTarget requires a FileSystemWritableFileStream instance.");if(t!==void 0&&typeof t!="object")throw new TypeError("FileSystemWritableFileStreamTarget's options, when provided, must be an object.");if(t&&t.chunkSize!==void 0&&(!Number.isInteger(t.chunkSize)||t.chunkSize<=0))throw new TypeError("options.chunkSize, when provided, must be a positive integer")}},W,j,Ge=class{constructor(){this.pos=0,d(this,W,new Uint8Array(8)),d(this,j,new DataView(i(this,W).buffer)),this.offsets=new WeakMap}seek(e){this.pos=e}writeU32(e){i(this,j).setUint32(0,e,!1),this.write(i(this,W).subarray(0,4))}writeU64(e){i(this,j).setUint32(0,Math.floor(e/2**32),!1),i(this,j).setUint32(4,e,!1),this.write(i(this,W).subarray(0,8))}writeAscii(e){for(let t=0;t<e.length;t++)i(this,j).setUint8(t%8,e.charCodeAt(t)),t%8===7&&this.write(i(this,W));e.length%8!==0&&this.write(i(this,W).subarray(0,e.length%8))}writeBox(e){if(this.offsets.set(e,this.pos),e.contents&&!e.children)this.writeBoxHeader(e,e.size??e.contents.byteLength+8),this.write(e.contents);else{let t=this.pos;if(this.writeBoxHeader(e,0),e.contents&&this.write(e.contents),e.children)for(let a of e.children)a&&this.writeBox(a);let s=this.pos,r=e.size??s-t;this.seek(t),this.writeBoxHeader(e,r),this.seek(s)}}writeBoxHeader(e,t){this.writeU32(e.largeSize?1:t),this.writeAscii(e.type),e.largeSize&&this.writeU64(t)}measureBoxHeader(e){return 8+(e.largeSize?8:0)}patchBox(e){let t=this.pos;this.seek(this.offsets.get(e)),this.writeBox(e),this.seek(t)}measureBox(e){if(e.contents&&!e.children)return this.measureBoxHeader(e)+e.contents.byteLength;{let t=this.measureBoxHeader(e);if(e.contents&&(t+=e.contents.byteLength),e.children)for(let s of e.children)s&&(t+=this.measureBox(s));return t}}};W=new WeakMap,j=new WeakMap;var ne,F,G,Z,oe,be,li=class extends Ge{constructor(e){super(),d(this,oe),d(this,ne,void 0),d(this,F,new ArrayBuffer(2**16)),d(this,G,new Uint8Array(i(this,F))),d(this,Z,0),C(this,ne,e)}write(e){m(this,oe,be).call(this,this.pos+e.byteLength),i(this,G).set(e,this.pos),this.pos+=e.byteLength,C(this,Z,Math.max(i(this,Z),this.pos))}finalize(){m(this,oe,be).call(this,this.pos),i(this,ne).buffer=i(this,F).slice(0,Math.max(i(this,Z),this.pos))}};ne=new WeakMap,F=new WeakMap,G=new WeakMap,Z=new WeakMap,oe=new WeakSet,be=function(e){let t=i(this,F).byteLength;for(;t<e;)t*=2;if(t===i(this,F).byteLength)return;let s=new ArrayBuffer(t),r=new Uint8Array(s);r.set(i(this,G),0),C(this,F,s),C(this,G,r)};var fi=2**24,ui=2,K,N,Q,B,_,he,_e,ke,Ze,Ee,Ke,J,le,ze=class extends Ge{constructor(e){super(),d(this,he),d(this,ke),d(this,Ee),d(this,J),d(this,K,void 0),d(this,N,[]),d(this,Q,void 0),d(this,B,void 0),d(this,_,[]),C(this,K,e),C(this,Q,e.options?.chunked??!1),C(this,B,e.options?.chunkSize??fi)}write(e){i(this,N).push({data:e.slice(),start:this.pos}),this.pos+=e.byteLength}flush(){if(i(this,N).length===0)return;let e=[],t=[...i(this,N)].sort((s,r)=>s.start-r.start);e.push({start:t[0].start,size:t[0].data.byteLength});for(let s=1;s<t.length;s++){let r=e[e.length-1],a=t[s];a.start<=r.start+r.size?r.size=Math.max(r.size,a.start+a.data.byteLength-r.start):e.push({start:a.start,size:a.data.byteLength})}for(let s of e){s.data=new Uint8Array(s.size);for(let r of i(this,N))s.start<=r.start&&r.start<s.start+s.size&&s.data.set(r.data,r.start-s.start);i(this,Q)?(m(this,he,_e).call(this,s.data,s.start),m(this,J,le).call(this)):i(this,K).options.onData?.(s.data,s.start)}i(this,N).length=0}finalize(){i(this,Q)&&m(this,J,le).call(this,!0)}};K=new WeakMap,N=new WeakMap,Q=new WeakMap,B=new WeakMap,_=new WeakMap,he=new WeakSet,_e=function(e,t){let s=i(this,_).findIndex(u=>u.start<=t&&t<u.start+i(this,B));s===-1&&(s=m(this,Ee,Ke).call(this,t));let r=i(this,_)[s],a=t-r.start,o=e.subarray(0,Math.min(i(this,B)-a,e.byteLength));r.data.set(o,a);let l={start:a,end:a+o.byteLength};if(m(this,ke,Ze).call(this,r,l),r.written[0].start===0&&r.written[0].end===i(this,B)&&(r.shouldFlush=!0),i(this,_).length>ui){for(let u=0;u<i(this,_).length-1;u++)i(this,_)[u].shouldFlush=!0;m(this,J,le).call(this)}o.byteLength<e.byteLength&&m(this,he,_e).call(this,e.subarray(o.byteLength),t+o.byteLength)},ke=new WeakSet,Ze=function(e,t){let s=0,r=e.written.length-1,a=-1;for(;s<=r;){let o=Math.floor(s+(r-s+1)/2);e.written[o].start<=t.start?(s=o+1,a=o):r=o-1}for(e.written.splice(a+1,0,t),(a===-1||e.written[a].end<t.start)&&a++;a<e.written.length-1&&e.written[a].end>=e.written[a+1].start;)e.written[a].end=Math.max(e.written[a].end,e.written[a+1].end),e.written.splice(a+1,1)},Ee=new WeakSet,Ke=function(e){let s={start:Math.floor(e/i(this,B))*i(this,B),data:new Uint8Array(i(this,B)),written:[],shouldFlush:!1};return i(this,_).push(s),i(this,_).sort((r,a)=>r.start-a.start),i(this,_).indexOf(s)},J=new WeakSet,le=function(e=!1){for(let t=0;t<i(this,_).length;t++){let s=i(this,_)[t];if(!(!s.shouldFlush&&!e)){for(let r of s.written)i(this,K).options.onData?.(s.data.subarray(r.start,r.end),s.start+r.start);i(this,_).splice(t--,1)}}};var di=class extends ze{constructor(e){super(new Te({onData:(t,s)=>e.stream.write({type:"write",data:t,position:s}),chunked:!0,chunkSize:e.options?.chunkSize}))}},Ae=1e3,mi=["avc","hevc","vp9","av1"],pi=["aac","opus"],ci=2082844800,wi=["strict","offset","cross-track-offset"],h,f,fe,k,T,S,$,H,Oe,R,P,Y,Me,Qe,Be,Je,Ie,Ye,De,et,Ue,tt,ue,xe,M,I,We,it,ee,de,me,Fe,q,te,pe,Ne,vi=class{constructor(e){if(d(this,Me),d(this,Be),d(this,Ie),d(this,De),d(this,Ue),d(this,ue),d(this,M),d(this,We),d(this,ee),d(this,me),d(this,q),d(this,pe),d(this,h,void 0),d(this,f,void 0),d(this,fe,void 0),d(this,k,void 0),d(this,T,null),d(this,S,null),d(this,$,Math.floor(Date.now()/1e3)+ci),d(this,H,[]),d(this,Oe,1),d(this,R,[]),d(this,P,[]),d(this,Y,!1),m(this,Me,Qe).call(this,e),e.video=X(e.video),e.audio=X(e.audio),e.fastStart=X(e.fastStart),this.target=e.target,C(this,h,{firstTimestampBehavior:"strict",...e}),e.target instanceof qe)C(this,f,new li(e.target));else if(e.target instanceof Te)C(this,f,new ze(e.target));else if(e.target instanceof Xe)C(this,f,new di(e.target));else throw new Error(`Invalid target: ${e.target}`);m(this,De,et).call(this),m(this,Be,Je).call(this)}addVideoChunk(e,t,s,r){if(!(e instanceof EncodedVideoChunk))throw new TypeError("addVideoChunk's first argument (sample) must be of type EncodedVideoChunk.");if(t&&typeof t!="object")throw new TypeError("addVideoChunk's second argument (meta), when provided, must be an object.");if(s!==void 0&&(!Number.isFinite(s)||s<0))throw new TypeError("addVideoChunk's third argument (timestamp), when provided, must be a non-negative real number.");if(r!==void 0&&!Number.isFinite(r))throw new TypeError("addVideoChunk's fourth argument (compositionTimeOffset), when provided, must be a real number.");let a=new Uint8Array(e.byteLength);e.copyTo(a),this.addVideoChunkRaw(a,e.type,s??e.timestamp,e.duration,t,r)}addVideoChunkRaw(e,t,s,r,a,o){if(!(e instanceof Uint8Array))throw new TypeError("addVideoChunkRaw's first argument (data) must be an instance of Uint8Array.");if(t!=="key"&&t!=="delta")throw new TypeError("addVideoChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(s)||s<0)throw new TypeError("addVideoChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(r)||r<0)throw new TypeError("addVideoChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&typeof a!="object")throw new TypeError("addVideoChunkRaw's fifth argument (meta), when provided, must be an object.");if(o!==void 0&&!Number.isFinite(o))throw new TypeError("addVideoChunkRaw's sixth argument (compositionTimeOffset), when provided, must be a real number.");if(m(this,pe,Ne).call(this),!i(this,h).video)throw new Error("No video track declared.");if(typeof i(this,h).fastStart=="object"&&i(this,T).samples.length===i(this,h).fastStart.expectedVideoChunks)throw new Error(`Cannot add more video chunks than specified in 'fastStart' (${i(this,h).fastStart.expectedVideoChunks}).`);let l=m(this,ue,xe).call(this,i(this,T),e,t,s,r,a,o);if(i(this,h).fastStart==="fragmented"&&i(this,S)){for(;i(this,P).length>0&&i(this,P)[0].decodeTimestamp<=l.decodeTimestamp;){let u=i(this,P).shift();m(this,M,I).call(this,i(this,S),u)}l.decodeTimestamp<=i(this,S).lastDecodeTimestamp?m(this,M,I).call(this,i(this,T),l):i(this,R).push(l)}else m(this,M,I).call(this,i(this,T),l)}addAudioChunk(e,t,s){if(!(e instanceof EncodedAudioChunk))throw new TypeError("addAudioChunk's first argument (sample) must be of type EncodedAudioChunk.");if(t&&typeof t!="object")throw new TypeError("addAudioChunk's second argument (meta), when provided, must be an object.");if(s!==void 0&&(!Number.isFinite(s)||s<0))throw new TypeError("addAudioChunk's third argument (timestamp), when provided, must be a non-negative real number.");let r=new Uint8Array(e.byteLength);e.copyTo(r),this.addAudioChunkRaw(r,e.type,s??e.timestamp,e.duration,t)}addAudioChunkRaw(e,t,s,r,a){if(!(e instanceof Uint8Array))throw new TypeError("addAudioChunkRaw's first argument (data) must be an instance of Uint8Array.");if(t!=="key"&&t!=="delta")throw new TypeError("addAudioChunkRaw's second argument (type) must be either 'key' or 'delta'.");if(!Number.isFinite(s)||s<0)throw new TypeError("addAudioChunkRaw's third argument (timestamp) must be a non-negative real number.");if(!Number.isFinite(r)||r<0)throw new TypeError("addAudioChunkRaw's fourth argument (duration) must be a non-negative real number.");if(a&&typeof a!="object")throw new TypeError("addAudioChunkRaw's fifth argument (meta), when provided, must be an object.");if(m(this,pe,Ne).call(this),!i(this,h).audio)throw new Error("No audio track declared.");if(typeof i(this,h).fastStart=="object"&&i(this,S).samples.length===i(this,h).fastStart.expectedAudioChunks)throw new Error(`Cannot add more audio chunks than specified in 'fastStart' (${i(this,h).fastStart.expectedAudioChunks}).`);let o=m(this,ue,xe).call(this,i(this,S),e,t,s,r,a);if(i(this,h).fastStart==="fragmented"&&i(this,T)){for(;i(this,R).length>0&&i(this,R)[0].decodeTimestamp<=o.decodeTimestamp;){let l=i(this,R).shift();m(this,M,I).call(this,i(this,T),l)}o.decodeTimestamp<=i(this,T).lastDecodeTimestamp?m(this,M,I).call(this,i(this,S),o):i(this,P).push(o)}else m(this,M,I).call(this,i(this,S),o)}finalize(){if(i(this,Y))throw new Error("Cannot finalize a muxer more than once.");if(i(this,h).fastStart==="fragmented"){for(let t of i(this,R))m(this,M,I).call(this,i(this,T),t);for(let t of i(this,P))m(this,M,I).call(this,i(this,S),t);m(this,me,Fe).call(this,!1)}else i(this,T)&&m(this,ee,de).call(this,i(this,T)),i(this,S)&&m(this,ee,de).call(this,i(this,S));let e=[i(this,T),i(this,S)].filter(Boolean);if(i(this,h).fastStart==="in-memory"){let t;for(let r=0;r<2;r++){let a=re(e,i(this,$)),o=i(this,f).measureBox(a);t=i(this,f).measureBox(i(this,k));let l=i(this,f).pos+o+t;for(let u of i(this,H)){u.offset=l;for(let{data:g}of u.samples)l+=g.byteLength,t+=g.byteLength}if(l<2**32)break;t>=2**32&&(i(this,k).largeSize=!0)}let s=re(e,i(this,$));i(this,f).writeBox(s),i(this,k).size=t,i(this,f).writeBox(i(this,k));for(let r of i(this,H))for(let a of r.samples)i(this,f).write(a.data),a.data=null}else if(i(this,h).fastStart==="fragmented"){let t=i(this,f).pos,s=ti(e);i(this,f).writeBox(s);let r=i(this,f).pos-t;i(this,f).seek(i(this,f).pos-4),i(this,f).writeU32(r)}else{let t=i(this,f).offsets.get(i(this,k)),s=i(this,f).pos-t;i(this,k).size=s,i(this,k).largeSize=s>=2**32,i(this,f).patchBox(i(this,k));let r=re(e,i(this,$));if(typeof i(this,h).fastStart=="object"){i(this,f).seek(i(this,fe)),i(this,f).writeBox(r);let a=t-i(this,f).pos;i(this,f).writeBox(ct(a))}else i(this,f).writeBox(r)}m(this,q,te).call(this),i(this,f).finalize(),C(this,Y,!0)}};return h=new WeakMap,f=new WeakMap,fe=new WeakMap,k=new WeakMap,T=new WeakMap,S=new WeakMap,$=new WeakMap,H=new WeakMap,Oe=new WeakMap,R=new WeakMap,P=new WeakMap,Y=new WeakMap,Me=new WeakSet,Qe=function(e){if(typeof e!="object")throw new TypeError("The muxer requires an options object to be passed to its constructor.");if(!(e.target instanceof ae))throw new TypeError("The target must be provided and an instance of Target.");if(e.video){if(!mi.includes(e.video.codec))throw new TypeError(`Unsupported video codec: ${e.video.codec}`);if(!Number.isInteger(e.video.width)||e.video.width<=0)throw new TypeError(`Invalid video width: ${e.video.width}. Must be a positive integer.`);if(!Number.isInteger(e.video.height)||e.video.height<=0)throw new TypeError(`Invalid video height: ${e.video.height}. Must be a positive integer.`);const t=e.video.rotation;if(typeof t=="number"&&![0,90,180,270].includes(t))throw new TypeError(`Invalid video rotation: ${t}. Has to be 0, 90, 180 or 270.`);if(Array.isArray(t)&&(t.length!==9||t.some(s=>typeof s!="number")))throw new TypeError(`Invalid video transformation matrix: ${t.join()}`);if(e.video.frameRate!==void 0&&(!Number.isInteger(e.video.frameRate)||e.video.frameRate<=0))throw new TypeError(`Invalid video frame rate: ${e.video.frameRate}. Must be a positive integer.`)}if(e.audio){if(!pi.includes(e.audio.codec))throw new TypeError(`Unsupported audio codec: ${e.audio.codec}`);if(!Number.isInteger(e.audio.numberOfChannels)||e.audio.numberOfChannels<=0)throw new TypeError(`Invalid number of audio channels: ${e.audio.numberOfChannels}. Must be a positive integer.`);if(!Number.isInteger(e.audio.sampleRate)||e.audio.sampleRate<=0)throw new TypeError(`Invalid audio sample rate: ${e.audio.sampleRate}. Must be a positive integer.`)}if(e.firstTimestampBehavior&&!wi.includes(e.firstTimestampBehavior))throw new TypeError(`Invalid first timestamp behavior: ${e.firstTimestampBehavior}`);if(typeof e.fastStart=="object"){if(e.video){if(e.fastStart.expectedVideoChunks===void 0)throw new TypeError("'fastStart' is an object but is missing property 'expectedVideoChunks'.");if(!Number.isInteger(e.fastStart.expectedVideoChunks)||e.fastStart.expectedVideoChunks<0)throw new TypeError("'expectedVideoChunks' must be a non-negative integer.")}if(e.audio){if(e.fastStart.expectedAudioChunks===void 0)throw new TypeError("'fastStart' is an object but is missing property 'expectedAudioChunks'.");if(!Number.isInteger(e.fastStart.expectedAudioChunks)||e.fastStart.expectedAudioChunks<0)throw new TypeError("'expectedAudioChunks' must be a non-negative integer.")}}else if(![!1,"in-memory","fragmented"].includes(e.fastStart))throw new TypeError("'fastStart' option must be false, 'in-memory', 'fragmented' or an object.");if(e.minFragmentDuration!==void 0&&(!Number.isFinite(e.minFragmentDuration)||e.minFragmentDuration<0))throw new TypeError("'minFragmentDuration' must be a non-negative number.")},Be=new WeakSet,Je=function(){if(i(this,f).writeBox(pt({holdsAvc:i(this,h).video?.codec==="avc",fragmented:i(this,h).fastStart==="fragmented"})),C(this,fe,i(this,f).pos),i(this,h).fastStart==="in-memory")C(this,k,Se(!1));else if(i(this,h).fastStart!=="fragmented"){if(typeof i(this,h).fastStart=="object"){let e=m(this,Ie,Ye).call(this);i(this,f).seek(i(this,f).pos+e)}C(this,k,Se(!0)),i(this,f).writeBox(i(this,k))}m(this,q,te).call(this)},Ie=new WeakSet,Ye=function(){if(typeof i(this,h).fastStart!="object")return;let e=0,t=[i(this,h).fastStart.expectedVideoChunks,i(this,h).fastStart.expectedAudioChunks];for(let s of t)s&&(e+=8*Math.ceil(.6666666666666666*s),e+=4*s,e+=12*Math.ceil(.6666666666666666*s),e+=4*s,e+=8*s);return e+=4096,e},De=new WeakSet,et=function(){if(i(this,h).video&&C(this,T,{id:1,info:{type:"video",codec:i(this,h).video.codec,width:i(this,h).video.width,height:i(this,h).video.height,rotation:i(this,h).video.rotation??0,decoderConfig:null},timescale:i(this,h).video.frameRate??57600,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),i(this,h).audio&&(C(this,S,{id:i(this,h).video?2:1,info:{type:"audio",codec:i(this,h).audio.codec,numberOfChannels:i(this,h).audio.numberOfChannels,sampleRate:i(this,h).audio.sampleRate,decoderConfig:null},timescale:i(this,h).audio.sampleRate,samples:[],finalizedChunks:[],currentChunk:null,firstDecodeTimestamp:void 0,lastDecodeTimestamp:-1,timeToSampleTable:[],compositionTimeOffsetTable:[],lastTimescaleUnits:null,lastSample:null,compactlyCodedChunkTable:[]}),i(this,h).audio.codec==="aac")){let e=m(this,Ue,tt).call(this,2,i(this,h).audio.sampleRate,i(this,h).audio.numberOfChannels);i(this,S).info.decoderConfig={codec:i(this,h).audio.codec,description:e,numberOfChannels:i(this,h).audio.numberOfChannels,sampleRate:i(this,h).audio.sampleRate}}},Ue=new WeakSet,tt=function(e,t,s){let a=[96e3,88200,64e3,48e3,44100,32e3,24e3,22050,16e3,12e3,11025,8e3,7350].indexOf(t),o=s,l="";l+=e.toString(2).padStart(5,"0"),l+=a.toString(2).padStart(4,"0"),a===15&&(l+=t.toString(2).padStart(24,"0")),l+=o.toString(2).padStart(4,"0");let u=Math.ceil(l.length/8)*8;l=l.padEnd(u,"0");let g=new Uint8Array(l.length/8);for(let b=0;b<l.length;b+=8)g[b/8]=parseInt(l.slice(b,b+8),2);return g},ue=new WeakSet,xe=function(e,t,s,r,a,o,l){let u=r/1e6,g=(r-(l??0))/1e6,b=a/1e6,U=m(this,We,it).call(this,u,g,e);return u=U.presentationTimestamp,g=U.decodeTimestamp,o?.decoderConfig&&(e.info.decoderConfig===null?e.info.decoderConfig=o.decoderConfig:Object.assign(e.info.decoderConfig,o.decoderConfig)),{presentationTimestamp:u,decodeTimestamp:g,duration:b,data:t,size:t.byteLength,type:s,timescaleUnitsToNextSample:O(b,e.timescale)}},M=new WeakSet,I=function(e,t){i(this,h).fastStart!=="fragmented"&&e.samples.push(t);const s=O(t.presentationTimestamp-t.decodeTimestamp,e.timescale);if(e.lastTimescaleUnits!==null){let a=O(t.decodeTimestamp,e.timescale,!1),o=Math.round(a-e.lastTimescaleUnits);if(e.lastTimescaleUnits+=o,e.lastSample.timescaleUnitsToNextSample=o,i(this,h).fastStart!=="fragmented"){let l=se(e.timeToSampleTable);l.sampleCount===1?(l.sampleDelta=o,l.sampleCount++):l.sampleDelta===o?l.sampleCount++:(l.sampleCount--,e.timeToSampleTable.push({sampleCount:2,sampleDelta:o}));const u=se(e.compositionTimeOffsetTable);u.sampleCompositionTimeOffset===s?u.sampleCount++:e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:s})}}else e.lastTimescaleUnits=0,i(this,h).fastStart!=="fragmented"&&(e.timeToSampleTable.push({sampleCount:1,sampleDelta:O(t.duration,e.timescale)}),e.compositionTimeOffsetTable.push({sampleCount:1,sampleCompositionTimeOffset:s}));e.lastSample=t;let r=!1;if(!e.currentChunk)r=!0;else{let a=t.presentationTimestamp-e.currentChunk.startTimestamp;if(i(this,h).fastStart==="fragmented"){let o=i(this,T)??i(this,S);const l=i(this,h).minFragmentDuration??1;e===o&&t.type==="key"&&a>=l&&(r=!0,m(this,me,Fe).call(this))}else r=a>=.5}r&&(e.currentChunk&&m(this,ee,de).call(this,e),e.currentChunk={startTimestamp:t.presentationTimestamp,samples:[]}),e.currentChunk.samples.push(t)},We=new WeakSet,it=function(e,t,s){const r=i(this,h).firstTimestampBehavior==="strict",a=s.lastDecodeTimestamp===-1;if(r&&a&&t!==0)throw new Error(`The first chunk for your media track must have a timestamp of 0 (received DTS=${t}).Non-zero first timestamps are often caused by directly piping frames or audio data from a MediaStreamTrack into the encoder. Their timestamps are typically relative to the age of thedocument, which is probably what you want.
+
+If you want to offset all timestamps of a track such that the first one is zero, set firstTimestampBehavior: 'offset' in the options.
+`);if(i(this,h).firstTimestampBehavior==="offset"||i(this,h).firstTimestampBehavior==="cross-track-offset"){s.firstDecodeTimestamp===void 0&&(s.firstDecodeTimestamp=t);let l;i(this,h).firstTimestampBehavior==="offset"?l=s.firstDecodeTimestamp:l=Math.min(i(this,T)?.firstDecodeTimestamp??1/0,i(this,S)?.firstDecodeTimestamp??1/0),t-=l,e-=l}if(t<s.lastDecodeTimestamp)throw new Error(`Timestamps must be monotonically increasing (DTS went from ${s.lastDecodeTimestamp*1e6} to ${t*1e6}).`);return s.lastDecodeTimestamp=t,{presentationTimestamp:e,decodeTimestamp:t}},ee=new WeakSet,de=function(e){if(i(this,h).fastStart==="fragmented")throw new Error("Can't finalize individual chunks if 'fastStart' is set to 'fragmented'.");if(e.currentChunk){if(e.finalizedChunks.push(e.currentChunk),i(this,H).push(e.currentChunk),(e.compactlyCodedChunkTable.length===0||se(e.compactlyCodedChunkTable).samplesPerChunk!==e.currentChunk.samples.length)&&e.compactlyCodedChunkTable.push({firstChunk:e.finalizedChunks.length,samplesPerChunk:e.currentChunk.samples.length}),i(this,h).fastStart==="in-memory"){e.currentChunk.offset=0;return}e.currentChunk.offset=i(this,f).pos;for(let t of e.currentChunk.samples)i(this,f).write(t.data),t.data=null;m(this,q,te).call(this)}},me=new WeakSet,Fe=function(e=!0){if(i(this,h).fastStart!=="fragmented")throw new Error("Can't finalize a fragment unless 'fastStart' is set to 'fragmented'.");let t=[i(this,T),i(this,S)].filter(u=>u&&u.currentChunk);if(t.length===0)return;let s=ut(this,Oe)._++;if(s===1){let u=re(t,i(this,$),!0);i(this,f).writeBox(u)}let r=i(this,f).pos,a=$e(s,t);i(this,f).writeBox(a);{let u=Se(!1),g=0;for(let U of t)for(let ie of U.currentChunk.samples)g+=ie.size;let b=i(this,f).measureBox(u)+g;b>=4294967296&&(u.largeSize=!0,b=i(this,f).measureBox(u)+g),u.size=b,i(this,f).writeBox(u)}for(let u of t){u.currentChunk.offset=i(this,f).pos,u.currentChunk.moofOffset=r;for(let g of u.currentChunk.samples)i(this,f).write(g.data),g.data=null}let o=i(this,f).pos;i(this,f).seek(i(this,f).offsets.get(a));let l=$e(s,t);i(this,f).writeBox(l),i(this,f).seek(o);for(let u of t)u.finalizedChunks.push(u.currentChunk),i(this,H).push(u.currentChunk),u.currentChunk=null;e&&m(this,q,te).call(this)},q=new WeakSet,te=function(){i(this,f)instanceof ze&&i(this,f).flush()},pe=new WeakSet,Ne=function(){if(i(this,Y))throw new Error("Cannot add new video or audio chunks after the file has been finalized.")},ft(Re)})();typeof module=="object"&&typeof module.exports=="object"&&Object.assign(module.exports,Mp4Muxer);
+</script>
+<script>
+"use strict";
+// ───────── 기본값 ─────────
+const LW = 830, LH = 250;
+const TEXT_DEFAULT = {
+  logo:'Instagram', id:'ID', name:'아이디', verified:true,
+  postsL:'게시물', postsN:'128', followersL:'팔로워', followersN:'12.8만', followingL:'팔로우', followingN:'44',
+  follow:'팔로우', tab1:'게시물', tab2:'릴스', tab3:'동영상', tab4:'태그됨',
+  popFollow:'팔로우', popTime:'1일', comment:'댓글 달기...', postBtn:'게시', capA:'', capB:''
+};
+const T = JSON.parse(JSON.stringify(TEXT_DEFAULT));
+let uid = 0;
+function newMedia(label, hue, dur){ return {id:++uid, kind:'empty', label, hue, zoom:1, px:50, py:50, dur:dur||2, el:null, frames:null, natDur:0, fname:''}; }
+const M = {
+  avatar: newMedia('프로필', 330),
+  logo: newMedia('로고 이미지', 0),
+  grid: [0,1,2,3,4,5].map(i=>newMedia('그리드 '+(i+1), [10,200,330,40,280,160][i])),
+  A: [newMedia('팝업1-1',350,2.3), newMedia('팝업1-2',30,2.5)],
+  B: [newMedia('팝업2-1',140,1.3), newMedia('팝업2-2',100,1.9), newMedia('팝업2-3',300,2.5)]
+};
+M.logo.optional = true;
+
+// ───────── 타임라인 (레퍼런스 영상 기준 고정 연출) ─────────
+const TL = { ringEnd:0.8, s1a:1.4, s1b:2.1, s2a:3.9, s2b:4.4, aStart:6.2, open:0.3, aClose:0.3, gap:0.4, bClose:0.35, tail:0.5, slide:0.25, fade:0.3 };
+const SCROLL1 = 161, SCROLL2 = 358;
+function sum(a){ return a.reduce((s,m)=>s+Math.max(0.3,+m.dur||0),0); }
+function timeline(){
+  const aStart = TL.aStart, aEnd = aStart + sum(M.A);
+  const bStart = aEnd + TL.aClose + TL.gap, bEnd = bStart + sum(M.B);
+  const total = bEnd + TL.bClose + TL.tail;
+  return {aStart,aEnd,bStart,bEnd,total};
+}
+
+// ───────── 수학 ─────────
+const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const eio=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;
+const eout=k=>1-Math.pow(1-k,3);
+const ein=k=>k*k*k;
+function seg(t,a,b){ return clamp((t-a)/(b-a)); }
+
+// ───────── 미디어 그리기 ─────────
+let COLLECT = null; // 내보내기 시 화면에 쓰이는 영상 목록 수집
+function frameOf(m, lt){
+  if (m.kind==='image') return m.el;
+  if (m.kind==='video'){
+    if (COLLECT) COLLECT.push({m, time: videoTime(m, lt)});
+    return m.el;
+  }
+  if (m.kind==='anim'){
+    const f=m.frames; if(!f.length) return null;
+    let x = ((lt % m.natDur)+m.natDur)%m.natDur;
+    for (let i=f.length-1;i>=0;i--) if (x>=f[i].t) return f[i].bmp;
+    return f[0].bmp;
+  }
+  return null;
+}
+function videoTime(m, lt){ const d=m.natDur||1; let x=((lt%d)+d)%d; return Math.min(x, Math.max(0,d-0.04)); }
+function srcSize(m){
+  if (m.kind==='video') return [m.el.videoWidth||1, m.el.videoHeight||1];
+  if (m.kind==='anim') return [m.frames[0].bmp.width, m.frames[0].bmp.height];
+  if (m.kind==='image') return [m.el.naturalWidth||m.el.width, m.el.naturalHeight||m.el.height];
+  return [1,1];
+}
+function drawMedia(ctx, m, x, y, w, h, lt){
+  if (m.kind==='empty'){ placeholder(ctx,m,x,y,w,h); return; }
+  const src = frameOf(m, lt); if(!src) return;
+  const [sw,sh] = srcSize(m);
+  const s = Math.max(w/sw, h/sh) * (m.zoom||1);
+  const dw = sw*s, dh = sh*s;
+  const dx = x + (w-dw)*(m.px/100), dy = y + (h-dh)*(m.py/100);
+  ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  try{ ctx.drawImage(src, dx, dy, dw, dh); }catch(e){}
+  ctx.restore();
+}
+function placeholder(ctx,m,x,y,w,h){
+  ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+  const g=ctx.createLinearGradient(x,y,x+w,y+h);
+  g.addColorStop(0,`hsl(${m.hue} 55% 86%)`); g.addColorStop(1,`hsl(${(m.hue+35)%360} 50% 74%)`);
+  ctx.fillStyle=g; ctx.fillRect(x,y,w,h);
+  const fs=Math.max(7,Math.min(w,h)*0.11);
+  ctx.fillStyle='rgba(40,40,50,.55)'; ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.font=font(600,fs); ctx.fillText(m.label, x+w/2, y+h/2);
+  ctx.restore();
+}
+
+// ───────── 글꼴 / 아이콘 ─────────
+const FF = '"Pretendard Variable",Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans JP","Noto Sans TC",sans-serif';
+function font(w,s){ return `${w} ${s}px ${FF}`; }
+const P = {
+  home: new Path2D('M3.5 10.2 12 3.2l8.5 7V20.8h-5.6v-6.3H9.1v6.3H3.5z'),
+  send: new Path2D('M21.5 3 2.8 9.4l7.4 3.4 3.4 8.1zM21.5 3 10.2 12.8'),
+  compass: new Path2D('M12 2.6a9.4 9.4 0 1 0 0 18.8a9.4 9.4 0 1 0 0-18.8zM15.6 8.4l-2.1 5.1-5.1 2.1 2.1-5.1z'),
+  heart: new Path2D('M12 20.6S2.6 14.6 2.6 8.6a4.9 4.9 0 0 1 9.4-2 4.9 4.9 0 0 1 9.4 2c0 6-9.4 12-9.4 12z'),
+  comment: new Path2D('M20.4 16.8a9.2 9.2 0 1 0-3.4 3.4l4.4 1.2z'),
+  bookmark: new Path2D('M19 21.2 12 15.4l-7 5.8V2.8h14z'),
+  grid: new Path2D('M3 3h18v18H3zM9 3v18M15 3v18M3 9h18M3 15h18'),
+  reels: new Path2D('M3 3h18v18H3zM3 8h18M8.5 3l3 5M14.5 3l3 5M10 11.5v6l5-3z'),
+  video: new Path2D('M12 2.8a9.2 9.2 0 1 0 0 18.4a9.2 9.2 0 1 0 0-18.4zM10 8.5v7l5.5-3.5z'),
+  tag: new Path2D('M3 3h18v18H3zM12 6.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6zM6.5 21c.6-3.6 3-5.5 5.5-5.5s4.9 1.9 5.5 5.5'),
+  smile: new Path2D('M12 2.8a9.2 9.2 0 1 0 0 18.4a9.2 9.2 0 1 0 0-18.4zM8 14.2c1 1.6 2.4 2.4 4 2.4s3-.8 4-2.4'),
+};
+function icon(ctx,p,cx,cy,size,{stroke='#262626',lw=1.9,fill=null}={}){
+  ctx.save(); ctx.translate(cx-size/2,cy-size/2); const k=size/24; ctx.scale(k,k);
+  if(fill){ ctx.fillStyle=fill; ctx.fill(p); }
+  if(stroke){ ctx.strokeStyle=stroke; ctx.lineWidth=lw/k; ctx.lineJoin='round'; ctx.lineCap='round'; ctx.stroke(p); }
+  ctx.restore();
+}
+function badge(ctx,cx,cy,r){
+  ctx.save(); ctx.beginPath(); const n=16;
+  for(let i=0;i<=n*2;i++){ const a=i/(n*2)*Math.PI*2-Math.PI/2; const rr=i%2?r*0.84:r; ctx.lineTo(cx+Math.cos(a)*rr, cy+Math.sin(a)*rr); }
+  ctx.fillStyle='#3797f0'; ctx.fill();
+  ctx.beginPath(); ctx.moveTo(cx-r*.38,cy+r*.02); ctx.lineTo(cx-r*.1,cy+r*.3); ctx.lineTo(cx+r*.42,cy-r*.28);
+  ctx.strokeStyle='#fff'; ctx.lineWidth=r*.24; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.stroke(); ctx.restore();
+}
+function ringGrad(ctx,cx,cy,r){
+  const g=ctx.createLinearGradient(cx-r*.3,cy+r,cx+r*.3,cy-r);
+  g.addColorStop(0,'#feda75'); g.addColorStop(.25,'#fa7e1e'); g.addColorStop(.5,'#d62976'); g.addColorStop(.78,'#962fbf'); g.addColorStop(1,'#7a3bc4');
+  return g;
+}
+function ring(ctx,cx,cy,r,lw,k=1){
+  if(k<=0) return;
+  ctx.save(); ctx.beginPath(); const a0=-Math.PI/2; ctx.arc(cx,cy,r,a0,a0+Math.PI*2*k);
+  ctx.strokeStyle=ringGrad(ctx,cx,cy,r); ctx.lineWidth=lw; ctx.lineCap= k<1?'round':'butt'; ctx.stroke(); ctx.restore();
+}
+function avatar(ctx,cx,cy,r,lt){
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.clip();
+  drawMedia(ctx, M.avatar, cx-r, cy-r, r*2, r*2, lt); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.strokeStyle='rgba(0,0,0,.06)'; ctx.lineWidth=.5; ctx.stroke(); ctx.restore();
+}
+function txt(ctx,s,x,y,w,size,color,align='left'){
+  ctx.font=font(w,size); ctx.fillStyle=color; ctx.textAlign=align; ctx.textBaseline='alphabetic'; ctx.fillText(s,x,y);
+  return ctx.measureText(s).width;
+}
+
+// ───────── 프로필 페이지 (배경) ─────────
+const PAGE_BG='#f7f9f6';
+function drawPage(ctx, t, scroll, ringK){
+  ctx.fillStyle=PAGE_BG; ctx.fillRect(0,0,LW,LH);
+  ctx.save(); ctx.translate(0,-scroll);
+  // 상단바
+  ctx.fillStyle='#fbfdfa'; ctx.fillRect(0,0,LW,34.5);
+  ctx.fillStyle='#c4c6c3'; ctx.fillRect(0,34.5,LW,1.2);
+  if (M.logo.kind!=='empty'){
+    const [sw,sh]=srcSize(M.logo); const h=24, w=Math.min(200, sw/sh*h);
+    const src=frameOf(M.logo,t); if(src) ctx.drawImage(src,16,5,w,h);
+  } else {
+    ctx.font='400 25px "Grand Hotel",cursive'; ctx.fillStyle='#262626'; ctx.textAlign='left'; ctx.textBaseline='alphabetic'; ctx.fillText(T.logo,16,25);
+  }
+  icon(ctx,P.home,608.5,18.5,22.5); icon(ctx,P.send,658,18.5,22); icon(ctx,P.compass,707.5,18.5,23); icon(ctx,P.heart,757,18.5,22.5);
+  ring(ctx,804,18.5,14.6,1.2,1); avatar(ctx,804,18.5,12.4,t);
+  // 프로필 헤더
+  ring(ctx,209.5,111,59,3,ringK);
+  avatar(ctx,209.5,111,50,t);
+  const uw = txt(ctx,T.id,323,81,300,22.5,'#262626');
+  let bx = 323+uw+13;
+  if (T.verified){ badge(ctx,bx+3,72.5,8.6); bx+=3+8.6+19; } else bx+=8;
+  bx = Math.max(bx, 323+uw+14);
+  ctx.font=font(700,13); const fw=Math.max(87, ctx.measureText(T.follow).width+36);
+  rr(ctx,bx,58,fw,27.5,4,'#0095f6'); txt(ctx,T.follow,bx+fw/2,76.5,700,13,'#fff','center');
+  const dx=bx+fw+8; rr(ctx,dx,58,32,27.5,4,'#0095f6');
+  ctx.save(); ctx.beginPath(); ctx.moveTo(dx+11.5,69.5); ctx.lineTo(dx+16,74); ctx.lineTo(dx+20.5,69.5); ctx.strokeStyle='#fff'; ctx.lineWidth=1.4; ctx.lineCap='round'; ctx.lineJoin='round'; ctx.stroke(); ctx.restore();
+  const ox=dx+32+28; ctx.fillStyle='#262626'; for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.arc(ox+i*7.5,72,1.9,0,Math.PI*2); ctx.fill(); }
+  stat(ctx,323,110,T.postsL,T.postsN); stat(ctx,455,110,T.followersL,T.followersN); stat(ctx,602.5,110,T.followingL,T.followingN);
+  txt(ctx,T.name,323,127.5,700,15,'#262626');
+  // 탭
+  ctx.fillStyle='#dbdcdb'; ctx.fillRect(143,191.6,510,1);
+  ctx.fillStyle='#262626'; ctx.fillRect(237,191.1,58,1.4);
+  const tabs=[[243,P.grid,T.tab1,true],[336,P.reels,T.tab2],[419,P.video,T.tab3],[512,P.tag,T.tab4]];
+  for(const [x,p,s,on] of tabs){ const c=on?'#262626':'#8e8e8e'; icon(ctx,p,x+3.5,211.5,9,{stroke:c,lw:1.2}); txt(ctx,s,x+13,215,on?700:600,10,c); }
+  // 그리드
+  const gx=[139,320,501];
+  for(let i=0;i<6;i++){ const r=Math.floor(i/3), c=i%3; const y=237+r*179; if(y-scroll>LH||y+151-scroll<0) continue; drawMedia(ctx,M.grid[i],gx[c],y,151,151,t); }
+  ctx.restore();
+}
+function stat(ctx,x,y,l,n){ const w=txt(ctx,l,x,y,300,15,'#262626'); txt(ctx,n,x+w+(l?4.5:0),y,600,15,'#262626'); }
+function rr(ctx,x,y,w,h,r,fill){ ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fillStyle=fill; ctx.fill(); }
+
+// ───────── 팝업 게시물 ─────────
+function mediaSeq(list, u, mode, ctx, x, y, w, h){
+  let acc=0, starts=list.map(m=>{const s=acc; acc+=Math.max(.3,+m.dur||0); return s;});
+  let i=0; for(let k=0;k<list.length;k++) if(u>=starts[k]) i=k;
+  const tr = mode==='slide'?TL.slide:TL.fade;
+  const ui = u-starts[i];
+  if (i>0 && ui<tr){
+    const p=eio(ui/tr), prev=list[i-1], cur=list[i], lp=u-starts[i-1];
+    ctx.save(); ctx.beginPath(); ctx.rect(x,y,w,h); ctx.clip();
+    if(mode==='slide'){ drawMedia(ctx,prev,x-w*p,y,w,h,lp); drawMedia(ctx,cur,x+w*(1-p),y,w,h,ui); }
+    else { drawMedia(ctx,prev,x,y,w,h,lp); ctx.globalAlpha*=p; drawMedia(ctx,cur,x,y,w,h,ui); }
+    ctx.restore();
+  } else drawMedia(ctx,list[i],x,y,w,h,ui);
+}
+function drawPopup(ctx, list, u, mode, caption){
+  // 위치: x 240~590, 미디어 200×250, 패널 150
+  ctx.save(); ctx.shadowColor='rgba(0,0,0,.18)'; ctx.shadowBlur=14; ctx.fillStyle='#fff'; ctx.fillRect(240,0,350,250); ctx.restore();
+  ctx.fillStyle='#000'; ctx.fillRect(240,0,200,250);
+  mediaSeq(list,u,mode,ctx,240,0,200,250);
+  ctx.fillStyle='#fdfefd'; ctx.fillRect(440,0,150,250);
+  // 헤더
+  ring(ctx,456,15,12,1,1); avatar(ctx,456,15,10.2,u);
+  const w1=txt(ctx,T.id,469.5,19,700,10.5,'#262626');
+  let x=469.5+w1+5; if(T.verified){ badge(ctx,x+4,15.2,4.6); x+=8+5.5; }
+  txt(ctx,T.popFollow,x,19,500,9.5,'#0095f6');
+  ctx.fillStyle='#efefef'; ctx.fillRect(440,29,150,.8);
+  // 본문
+  ring(ctx,456,47.5,12,1,1); avatar(ctx,456,47.5,10.2,u);
+  txt(ctx,T.id,477,46.5,400,10.5,'#262626');
+  let ty=59;
+  if (caption && caption.trim()){
+    ctx.font=font(400,8.5); const lines=wrap(ctx,caption,104); const max=Math.floor((190-58)/11);
+    lines.slice(0,max).forEach((l,k)=>txt(ctx,l,477,58+k*11,400,8.5,'#262626'));
+    ty=58+Math.min(lines.length,max)*11+1.5;
+  }
+  txt(ctx,T.popTime,478,ty,400,6.8,'#8e8e8e');
+  // 하단
+  ctx.fillStyle='#e6e6e6'; ctx.fillRect(440,205.5,150,.8);
+  icon(ctx,P.heart,456,218,12.5,{stroke:null,fill:'#ff3040'});
+  icon(ctx,P.comment,473,218,12,{lw:1.25}); icon(ctx,P.send,489.5,218,12,{lw:1.25}); icon(ctx,P.bookmark,573,218,12,{lw:1.25});
+  ctx.fillStyle='#e6e6e6'; ctx.fillRect(440,229.8,150,.8);
+  icon(ctx,P.smile,455,240.5,11.5,{lw:1.25});
+  txt(ctx,T.comment,466,243,400,6.5,'#8e8e8e');
+  txt(ctx,T.postBtn,583,243,600,7,'#0095f6','right');
+}
+function wrap(ctx,s,maxW){
+  const out=[]; for(const para of s.split('\n')){ let line=''; for(const ch of para){ const t=line+ch; if(ctx.measureText(t).width>maxW && line){ out.push(line); line=ch.trimStart(); } else line=t; } out.push(line); } return out;
+}
+
+// ───────── 장면 합성 ─────────
+const cv=document.getElementById('cv'); const ctx=cv.getContext('2d');
+const bg=document.createElement('canvas'); const bctx=bg.getContext('2d');
+const scratch=document.createElement('canvas'); scratch.width=scratch.height=8; const sctx=scratch.getContext('2d');
+let K=2; // 출력 배율
+function setScale(k){ K=k; cv.width=LW*k; cv.height=LH*k; bg.width=cv.width; bg.height=cv.height; }
+setScale(2);
+function scrollAt(t,tl){
+  if(t<TL.s1a) return 0;
+  if(t<TL.s1b) return SCROLL1*eio(seg(t,TL.s1a,TL.s1b));
+  if(t<TL.s2a) return SCROLL1;
+  if(t<TL.s2b) return lerp(SCROLL1,SCROLL2,eio(seg(t,TL.s2a,TL.s2b)));
+  const b0=tl.aStart+0.3, b1=tl.aStart+2.2;
+  if(t<b0) return SCROLL2;
+  if(t<b1) return lerp(SCROLL2,0,eio(seg(t,b0,b1)));
+  return 0;
+}
+function render(c, t){
+  const tl=timeline();
+  const k=c.canvas.width/LW;
+  const scroll=scrollAt(t,tl);
+  const ringK=eout(seg(t,0,TL.ringEnd));
+  let blur=0;
+  if(t>=tl.aStart && t<tl.bEnd) blur=eout(seg(t,tl.aStart,tl.aStart+0.35));
+  else if(t>=tl.bEnd) blur=1-eio(seg(t,tl.bEnd,tl.bEnd+TL.bClose));
+  c.setTransform(1,0,0,1,0,0); c.globalAlpha=1; c.filter='none';
+  if(blur>0.001){
+    const b=c===sctx?sctx:bctx; if(b!==sctx){ b.setTransform(k,0,0,k,0,0); drawPage(b,t,scroll,ringK); }
+    else { b.setTransform(1,0,0,1,0,0); drawPage(b,t,scroll,ringK); }
+    if(c!==sctx){
+      c.fillStyle=PAGE_BG; c.fillRect(0,0,c.canvas.width,c.canvas.height);
+      c.filter=`blur(${(4.5*blur*k).toFixed(2)}px)`; c.drawImage(bg,0,0); c.filter='none';
+      c.fillStyle=`rgba(255,255,255,${0.42*blur})`; c.fillRect(0,0,c.canvas.width,c.canvas.height);
+    }
+  } else { c.setTransform(k,0,0,k,0,0); drawPage(c,t,scroll,ringK); }
+  // 팝업 1 (옆으로 넘김)
+  if(t>=tl.aStart && t<tl.aEnd+TL.aClose){
+    const u=t-tl.aStart;
+    if(t<tl.aEnd){ const p=eout(seg(u,0,TL.open)); layer(c,k,popT(p),clamp(p*3),l=>drawPopup(l,M.A,u,'slide',T.capA)); }
+    else { const q=seg(t,tl.aEnd,tl.aEnd+TL.aClose); const s=1+.04*q;
+      layer(c,k,[s,415*(1-s),125*(1-s)],1-eio(q),l=>drawPopup(l,M.A,u,'slide',T.capA)); }
+  }
+  // 팝업 2 (페이드)
+  if(t>=tl.bStart && t<tl.bEnd+TL.bClose){
+    const u=t-tl.bStart;
+    if(t<tl.bEnd){ const p=eout(seg(u,0,TL.open)); layer(c,k,popT(p),clamp(p*3),l=>drawPopup(l,M.B,u,'fade',T.capB)); }
+    else { const q=eio(seg(t,tl.bEnd,tl.bEnd+TL.bClose)); layer(c,k,popT(1-q*0.95),1-q*q,l=>drawPopup(l,M.B,u,'fade',T.capB)); }
+  }
+}
+// 팝업은 별도 레이어에 그린 뒤 통째로 투명도 적용 (겹침 비침 방지)
+const pl=document.createElement('canvas'); const plc=pl.getContext('2d');
+function popT(p){ const s=lerp(0.06,1,p); return [s,415*(1-s),250*(1-s)]; }
+function layer(c,k,[s,tx,ty],alpha,fn){
+  if(c===sctx){ c.setTransform(k*s,0,0,k*s,k*tx,k*ty); fn(c); return; }
+  if(pl.width!==c.canvas.width||pl.height!==c.canvas.height){ pl.width=c.canvas.width; pl.height=c.canvas.height; }
+  plc.setTransform(1,0,0,1,0,0); plc.globalAlpha=1; plc.clearRect(0,0,pl.width,pl.height);
+  plc.setTransform(k*s,0,0,k*s,k*tx,k*ty); fn(plc);
+  c.setTransform(1,0,0,1,0,0); c.globalAlpha=clamp(alpha); c.drawImage(pl,0,0); c.globalAlpha=1;
+}
+
+// ───────── 재생 ─────────
+let playing=false, curT=0, t0=0;
+const $=id=>document.getElementById(id);
+function allMedia(){ return [M.avatar,M.logo,...M.grid,...M.A,...M.B]; }
+function collect(t){ COLLECT=[]; render(sctx,t); const r=COLLECT; COLLECT=null; return r; }
+function syncVideos(t, hard){
+  const used=collect(t); const set=new Set();
+  for(const {m,time} of used){ set.add(m); const v=m.el;
+    if(hard){ v.pause(); if(Math.abs(v.currentTime-time)>0.02) v.currentTime=time; }
+    else { if(v.paused) v.play().catch(()=>{}); if(Math.abs(v.currentTime-time)>0.25) v.currentTime=time; }
+  }
+  for(const m of allMedia()) if(m.kind==='video' && !set.has(m) && !m.el.paused) m.el.pause();
+}
+function seekTo(v,time){ return new Promise(res=>{ if(Math.abs(v.currentTime-time)<0.0005 && v.readyState>=2) return res(); let done=false; const fin=()=>{ if(done) return; done=true; v.removeEventListener('seeked',fin); res(); }; v.addEventListener('seeked',fin); v.currentTime=time; setTimeout(fin,2000); }); }
+async function prepare(t){ const used=collect(t); for(const {m,time} of used){ m.el.pause(); await seekTo(m.el,time); } }
+function updTime(){ const tl=timeline(); $('time').textContent=`${curT.toFixed(1)} / ${tl.total.toFixed(1)}초`; $('scrub').value=Math.round(curT/tl.total*1000); }
+function frame(){
+  if(!playing) return;
+  const tl=timeline(); curT=(performance.now()-t0)/1000;
+  if(curT>=tl.total){ if($('loop').checked && !recording){ t0=performance.now(); curT=0; } else { curT=tl.total-0.001; stop(); render(ctx,curT); updTime(); if(onEnd) {const f=onEnd; onEnd=null; f();} return; } }
+  syncVideos(curT,false); render(ctx,curT); updTime(); requestAnimationFrame(frame);
+}
+let onEnd=null, recording=false;
+function play(from){ if(from!=null) curT=from; const tl=timeline(); if(curT>=tl.total-0.01) curT=0; t0=performance.now()-curT*1000; playing=true; $('btnPlay').textContent='❚❚ 일시정지'; requestAnimationFrame(frame); }
+function stop(){ playing=false; $('btnPlay').textContent='▶ 재생'; for(const m of allMedia()) if(m.kind==='video') m.el.pause(); }
+let pendingDraw=0;
+function redraw(){ if(playing) return; const my=++pendingDraw; prepare(curT).then(()=>{ if(my===pendingDraw){ render(ctx,curT); updTime(); } }); }
+$('btnPlay').onclick=()=>playing?stop():play();
+$('btnRestart').onclick=()=>{ curT=0; if(playing){ t0=performance.now(); } else redraw(); };
+$('scrub').oninput=e=>{ if(playing) stop(); curT=timeline().total*e.target.value/1000; redraw(); };
+
+// ───────── 파일 불러오기 ─────────
+async function loadFile(m,file){
+  m.fname=file.name; releaseMedia(m);
+  const type=file.type||'';
+  try{
+    if(type.startsWith('video/')||/\.(mp4|webm|mov|m4v)$/i.test(file.name)){
+      const v=document.createElement('video'); v.muted=true; v.playsInline=true; v.loop=false; v.preload='auto'; v.crossOrigin='anonymous';
+      v.src=URL.createObjectURL(file);
+      await new Promise((res,rej)=>{ v.onloadeddata=res; v.onerror=()=>rej(new Error('영상을 열 수 없어요 (코덱 확인)')); });
+      m.kind='video'; m.el=v; m.natDur=v.duration||1;
+    } else if((type==='image/gif'||type==='image/webp'||/\.(gif|webp)$/i.test(file.name)) && 'ImageDecoder' in window){
+      const dec=new ImageDecoder({data:await file.arrayBuffer(), type:type||'image/gif'});
+      await dec.tracks.ready; const n=dec.tracks.selectedTrack.frameCount; const frames=[]; let tt=0;
+      for(let i=0;i<n;i++){ const {image}=await dec.decode({frameIndex:i}); const d=(image.duration?image.duration/1e6:0.1)||0.1; frames.push({bmp:await createImageBitmap(image),t:tt}); tt+=Math.max(0.02,d); image.close(); }
+      dec.close();
+      if(frames.length>1){ m.kind='anim'; m.frames=frames; m.natDur=tt; }
+      else { m.kind='image'; m.el=frames[0].bmp; m.el.naturalWidth=m.el.width; }
+    } else {
+      const img=new Image(); img.src=URL.createObjectURL(file); await img.decode(); m.kind='image'; m.el=img;
+      if(/\.gif$/i.test(file.name)) warn('이 브라우저는 GIF 움직임을 지원하지 않아 첫 장면만 나와요. 크롬이나 엣지에서 열어 주세요.');
+    }
+  }catch(e){ m.kind='empty'; alert('파일을 불러오지 못했어요: '+(e.message||e)); }
+}
+function releaseMedia(m){ if(m.el&&m.el.src&&m.el.src.startsWith('blob:')) URL.revokeObjectURL(m.el.src); if(m.frames) m.frames.forEach(f=>f.bmp.close&&f.bmp.close()); m.el=null; m.frames=null; m.kind='empty'; }
+function warn(s){ const w=$('warn'); w.textContent=s; w.style.display='block'; }
+
+// ───────── 슬롯 UI ─────────
+function slotUI(m, opts={}){
+  const d=document.createElement('div'); d.className='slot'+(opts.portrait?' portrait':'');
+  const th=document.createElement('canvas'); th.width=152; th.height=opts.portrait?190:152;
+  const fi=document.createElement('input'); fi.type='file'; fi.accept='image/*,video/*,.gif,.webp,.mp4,.mov,.webm'; fi.hidden=true;
+  d.innerHTML=`<div></div><div><div class="head"><span class="name"></span><button class="small pick">파일 선택</button><button class="small clr">비우기</button>${opts.list?'<button class="small up">▲</button><button class="small dn">▼</button><button class="small del">삭제</button>':''}</div>
+  <div class="meta"></div>
+  <div class="ctl"><span>확대</span><input type="range" min="100" max="300" class="z"><span class="zv"></span><span>가로</span><input type="range" min="0" max="100" class="px"><span class="pxv"></span><span>세로</span><input type="range" min="0" max="100" class="py"><span class="pyv"></span></div>
+  ${opts.dur?'<div class="dur">보여줄 시간 <input type="number" min="0.3" max="20" step="0.1" class="du"> 초 <span class="vd"></span></div>':''}</div>`;
+  d.firstElementChild.appendChild(th); d.appendChild(fi);
+  const q=s=>d.querySelector(s);
+  q('.name').textContent=opts.title||m.label;
+  const sync=()=>{
+    q('.meta').textContent = m.kind==='empty' ? (m.optional?'비워두면 로고 글자가 쓰여요':'비어 있음 — 사진, 영상(mp4), GIF') : `${m.fname} · ${({image:'사진',video:'영상',anim:'움직이는 이미지'})[m.kind]}${m.natDur?` ${m.natDur.toFixed(1)}초`:''}`;
+    q('.z').value=Math.round(m.zoom*100); q('.zv').textContent=Math.round(m.zoom*100)+'%';
+    q('.px').value=m.px; q('.pxv').textContent=m.px; q('.py').value=m.py; q('.pyv').textContent=m.py;
+    if(opts.dur){ q('.du').value=m.dur; q('.vd').textContent=m.kind==='video'||m.kind==='anim'?`(원본 ${m.natDur.toFixed(1)}초${m.dur>m.natDur+0.05?' · 짧으면 반복 재생':''})`:''; }
+    drawThumb();
+  };
+  const drawThumb=()=>{ const c=th.getContext('2d'); c.clearRect(0,0,th.width,th.height); if(m.kind==='video'&&m.el.readyState<2){ m.el.addEventListener('loadeddata',drawThumb,{once:true}); } drawMedia(c,m,0,0,th.width,th.height,0); };
+  q('.pick').onclick=()=>fi.click();
+  fi.onchange=async()=>{ if(!fi.files[0]) return; q('.meta').textContent='불러오는 중…'; await loadFile(m,fi.files[0]); fi.value='';
+    if(opts.dur && (m.kind==='video'||m.kind==='anim')) m.dur=+Math.min(20,Math.max(0.3,m.natDur)).toFixed(1);
+    sync(); changed(); };
+  q('.clr').onclick=()=>{ releaseMedia(m); m.fname=''; sync(); changed(); };
+  q('.z').oninput=e=>{ m.zoom=e.target.value/100; sync(); redraw(); };
+  q('.px').oninput=e=>{ m.px=+e.target.value; sync(); redraw(); };
+  q('.py').oninput=e=>{ m.py=+e.target.value; sync(); redraw(); };
+  if(opts.dur) q('.du').onchange=e=>{ m.dur=clamp(+e.target.value||1,0.3,20); sync(); changed(); };
+  if(opts.list){ const L=opts.list; const idx=()=>L.indexOf(m);
+    q('.up').onclick=()=>{ const i=idx(); if(i>0){ [L[i-1],L[i]]=[L[i],L[i-1]]; opts.rebuild(); changed(); } };
+    q('.dn').onclick=()=>{ const i=idx(); if(i<L.length-1){ [L[i+1],L[i]]=[L[i],L[i+1]]; opts.rebuild(); changed(); } };
+    q('.del').onclick=()=>{ if(L.length<=1){ alert('미디어는 최소 1개가 필요해요.'); return; } releaseMedia(m); L.splice(idx(),1); opts.rebuild(); changed(); };
+  }
+  sync(); m._sync=sync; return d;
+}
+function buildList(key){
+  const box=$('slots'+key); box.innerHTML='';
+  M[key].forEach((m,i)=>{ m.label=`팝업${key==='A'?1:2}-${i+1}`; box.appendChild(slotUI(m,{portrait:true,dur:true,list:M[key],rebuild:()=>buildList(key),title:`${i+1}번째 미디어`})); });
+}
+$('slotAvatar').appendChild(slotUI(M.avatar,{title:'프로필 사진'}));
+$('slotLogo').appendChild(slotUI(M.logo,{title:'로고 이미지 (선택)'}));
+M.grid.forEach((m,i)=>$('slotsGrid').appendChild(slotUI(m,{title:`${i+1}번 칸`})));
+buildList('A'); buildList('B');
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{ const k=b.dataset.add; if(M[k].length>=8){ alert('최대 8개까지 넣을 수 있어요.'); return; } M[k].push(newMedia('', (M[k].length*70)%360, 2)); buildList(k); changed(); });
+
+// ───────── 문구 입력 ─────────
+function bindText(){ document.querySelectorAll('[data-k]').forEach(el=>{ const k=el.dataset.k;
+  if(el.type==='checkbox'){ el.checked=!!T[k]; el.onchange=()=>{ T[k]=el.checked; changed(); }; }
+  else { el.value=T[k]; el.oninput=()=>{ T[k]=el.value; changed(); }; } }); }
+bindText();
+let fontTimer=0;
+function changed(){ updTime(); redraw(); clearTimeout(fontTimer); fontTimer=setTimeout(loadFonts,250); }
+async function loadFonts(){
+  const s=Object.values(T).filter(v=>typeof v==='string').join(' ')+M.A.concat(M.B).map(m=>m.label).join('')+'그리드프로필팝업0123456789';
+  try{ await Promise.all([300,400,500,600,700].map(w=>document.fonts.load(font(w,16),s))); await document.fonts.load('25px "Grand Hotel"',T.logo||'I'); }catch(e){}
+  redraw(); allMedia().forEach(m=>m._sync&&m._sync());
+}
+
+// ───────── 설정 저장/불러오기 ─────────
+$('btnSave').onclick=()=>{
+  const pick=m=>({zoom:m.zoom,px:m.px,py:m.py,dur:m.dur});
+  const data={v:1,text:T,avatar:pick(M.avatar),grid:M.grid.map(pick),A:M.A.map(pick),B:M.B.map(pick)};
+  download(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),`배너설정_${T.id||'banner'}.json`);
+};
+$('btnLoad').onclick=()=>$('fileLoad').click();
+$('fileLoad').onchange=async e=>{ const f=e.target.files[0]; if(!f) return; try{ const d=JSON.parse(await f.text());
+  Object.assign(T,TEXT_DEFAULT,d.text||{}); bindText();
+  const put=(m,s)=>{ if(s){ m.zoom=s.zoom??1; m.px=s.px??50; m.py=s.py??50; m.dur=s.dur??m.dur; } };
+  put(M.avatar,d.avatar); (d.grid||[]).forEach((s,i)=>M.grid[i]&&put(M.grid[i],s));
+  for(const k of ['A','B']) if(d[k]){ while(M[k].length<d[k].length) M[k].push(newMedia('',(M[k].length*70)%360,2)); while(M[k].length>d[k].length) releaseMedia(M[k].pop()); d[k].forEach((s,i)=>put(M[k][i],s)); buildList(k); }
+  allMedia().forEach(m=>m._sync&&m._sync()); changed(); }catch(err){ alert('설정 파일을 읽지 못했어요.'); } e.target.value=''; };
+
+// ───────── 내보내기 ─────────
+function download(blob,name){ const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),60000); }
+function setProg(p,msg){ $('prog').style.display=p==null?'none':'block'; $('prog').firstElementChild.style.width=((p||0)*100).toFixed(1)+'%'; $('status').textContent=msg||''; }
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function lock(on){ ['btnExport','btnPlay','btnRestart','scrub','fps','scale','bitrate'].forEach(id=>$(id).disabled=on); }
+$('btnExport').onclick=async()=>{
+  stop(); lock(true);
+  const fps=+$('fps').value, k=+$('scale').value, bitrate=+$('bitrate').value;
+  setScale(k);
+  const name=`배너_${T.id||'banner'}_${LW*k}x${LH*k}`;
+  try{
+    let ok=false;
+    if('VideoEncoder' in window && window.Mp4Muxer) ok=await exportWebCodecs(fps,bitrate,name);
+    if(!ok) await exportRecorder(fps,bitrate,name);
+  }catch(e){ console.error(e); alert('저장 중 문제가 생겼어요: '+(e.message||e)); }
+  setScale(2); setProg(null); lock(false); curT=0; redraw();
+};
+async function exportWebCodecs(fps,bitrate,name){
+  const W=cv.width,H=cv.height; let codec=null;
+  for(const c of ['avc1.640028','avc1.4d0028','avc1.42002a','avc1.42001f']){ try{ const s=await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate,framerate:fps}); if(s.supported){ codec=c; break; } }catch(e){} }
+  if(!codec) return false;
+  const muxer=new Mp4Muxer.Muxer({target:new Mp4Muxer.ArrayBufferTarget(),video:{codec:'avc',width:W,height:H,frameRate:fps},fastStart:'in-memory'});
+  let err=null; const enc=new VideoEncoder({output:(ch,meta)=>muxer.addVideoChunk(ch,meta),error:e=>err=e});
+  enc.configure({codec,width:W,height:H,bitrate,framerate:fps,avc:{format:'avc'}});
+  const tl=timeline(); const N=Math.round(tl.total*fps);
+  for(let i=0;i<N;i++){
+    if(err) throw err;
+    const t=i/fps; await prepare(t); render(ctx,t); curT=t;
+    const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});
+    enc.encode(vf,{keyFrame:i%(fps*2)===0}); vf.close();
+    while(enc.encodeQueueSize>6) await sleep(4);
+    if(i%3===0){ setProg(i/N,`동영상 만드는 중… ${Math.round(i/N*100)}%`); updTime(); await sleep(0); }
+  }
+  await enc.flush(); if(err) throw err; muxer.finalize(); enc.close();
+  download(new Blob([muxer.target.buffer],{type:'video/mp4'}),name+'.mp4');
+  setProg(1,'MP4 저장 완료'); await sleep(600); return true;
+}
+async function exportRecorder(fps,bitrate,name){
+  const types=['video/mp4;codecs=avc1.640028','video/mp4','video/webm;codecs=vp9','video/webm'];
+  const mime=types.find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported(t));
+  if(!mime) throw new Error('이 브라우저는 동영상 저장을 지원하지 않아요. 크롬에서 열어 주세요.');
+  const stream=cv.captureStream(fps); const rec=new MediaRecorder(stream,{mimeType:mime,videoBitsPerSecond:bitrate}); const chunks=[];
+  rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+  await prepare(0); render(ctx,0);
+  const done=new Promise(r=>rec.onstop=r);
+  recording=true; rec.start(); setProg(0,'실시간 녹화 중… 이 탭을 그대로 두세요');
+  const tl=timeline(); const tick=setInterval(()=>setProg(curT/tl.total,'실시간 녹화 중… 이 탭을 그대로 두세요'),200);
+  await new Promise(r=>{ onEnd=r; play(0); });
+  await sleep(150); rec.stop(); await done; clearInterval(tick); recording=false;
+  const ext=mime.includes('mp4')?'mp4':'webm';
+  download(new Blob(chunks,{type:mime.split(';')[0]}),name+'.'+ext);
+  if(ext==='webm') alert('이 브라우저에서는 WebM으로 저장됐어요. MP4가 필요하면 최신 크롬에서 다시 저장해 주세요.');
+}
+
+// ───────── 시작 ─────────
+if(!('VideoEncoder' in window)) warn('이 브라우저는 빠른 MP4 저장을 지원하지 않아 실시간 녹화로 저장돼요. 최신 크롬이나 엣지를 권장해요.');
+if(!('ImageDecoder' in window)) warn('이 브라우저는 GIF 움직임을 읽지 못해요. 크롬이나 엣지에서 열어 주세요.');
+updTime(); render(ctx,0); loadFonts();
+document.fonts.ready.then(()=>redraw());
+</script>
+</body>
+</html>

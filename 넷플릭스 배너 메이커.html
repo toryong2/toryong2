@@ -1,0 +1,896 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>콘텐츠 배너 메이커</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@400;700;900&family=Nanum+Gothic:wght@400;700;800&family=Nanum+Myeongjo:wght@400;700;800&family=Gothic+A1:wght@300;400;500;700;900&family=IBM+Plex+Sans+KR:wght@300;400;500;600;700&family=Hahmlet:wght@300;400;500;700;900&family=Sunflower:wght@300;500;700&family=Gowun+Dodum&family=Gowun+Batang:wght@400;700&family=Black+Han+Sans&family=Do+Hyeon&family=Jua&family=Song+Myung&family=Orbit&family=Gugi&family=Nanum+Pen+Script&family=Gaegu:wght@300;400;700&family=Dongle:wght@300;400;700&family=Yeon+Sung&family=Hi+Melody&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/mp4-muxer@5.2.2/build/mp4-muxer.js"></script>
+<style>
+/* Layout: editing desk — stage + timeline on the left, a scrolling stack of control groups on the right */
+:root{
+  --bg:#121011; --surface:#1b1819; --surface-2:#242022; --line:#332d30;
+  --fg:#eee8e9; --muted:#9b9295; --accent:#e50914; --accent-fg:#fff; --ok:#46c37b;
+  --ui:"IBM Plex Sans KR","Noto Sans KR",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:dark;
+}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--ui);font-size:13px;line-height:1.45;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:16px 40px}
+*{box-sizing:border-box}
+header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h1{font-size:17px;margin:0;font-weight:700;letter-spacing:-.01em}
+header .spec{font-family:var(--mono);color:var(--muted);font-size:12px}
+.wrap{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+@media (max-width:980px){.wrap{grid-template-columns:minmax(0,1fr)}}
+.left{position:sticky;top:max(12px,env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:12px;min-width:0}
+@media (max-width:980px){.left{position:static}}
+.stage{background:#000;border:1px solid var(--line);border-radius:6px;padding:10px;min-width:0}
+#cv{display:block;width:100%;max-width:100%;aspect-ratio:830/250;cursor:grab;touch-action:none;background:#000}
+#cv.dragging{cursor:grabbing}
+.hint{color:var(--muted);font-size:12px}
+.bar{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.row.between{justify-content:space-between}
+.time{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px}
+input[type=range]{width:100%;accent-color:var(--accent)}
+button,.btn{font:inherit;color:var(--fg);background:var(--surface-2);border:1px solid var(--line);border-radius:5px;padding:6px 11px;cursor:pointer;white-space:nowrap}
+button:hover{border-color:#5a5054}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg);font-weight:700}
+button:disabled{opacity:.45;cursor:not-allowed}
+.panel{display:flex;flex-direction:column;gap:10px;min-width:0}
+details{background:var(--surface);border:1px solid var(--line);border-radius:6px}
+summary{cursor:pointer;padding:11px 14px;font-weight:700;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--muted);font-weight:400}
+details[open] summary::after{content:"–"}
+.body{padding:2px 14px 14px;display:flex;flex-direction:column;gap:11px}
+label.f{display:flex;flex-direction:column;gap:4px;min-width:0}
+label.f>span{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+label.f>span b{font-family:var(--mono);font-weight:400;color:var(--fg);font-variant-numeric:tabular-nums}
+input[type=text],input[type=number],textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:5px;padding:6px 8px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:54px}
+input[type=file]{font-size:12px;color:var(--muted);max-width:100%}
+input[type=color]{width:34px;height:28px;padding:0;border:1px solid var(--line);border-radius:4px;background:none}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tabrow{display:grid;grid-template-columns:minmax(0,1fr) 34px 92px;gap:8px;align-items:center}
+.tabrow .name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.progress{height:6px;background:var(--surface-2);border-radius:3px;overflow:hidden}
+.progress i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s}
+.msg{font-size:12px;color:var(--muted);min-height:1em}
+.msg.err{color:#ff8a8a}.msg.ok{color:var(--ok)}
+@media (prefers-reduced-motion:reduce){.progress i{transition:none}}
+.strip{position:relative;height:34px;background:var(--bg);border:1px solid var(--line);border-radius:4px;overflow:hidden;cursor:pointer;touch-action:none}
+.strip .blk{position:absolute;top:3px;bottom:3px;border-radius:3px;background:#3a2f33;border:1px solid #574850;color:var(--fg);font-size:11px;padding:0 6px;display:flex;align-items:center;overflow:hidden;white-space:nowrap}
+.strip .blk.sel{background:#5a1f26;border-color:var(--accent)}
+.strip .blk .fade{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,rgba(255,255,255,.28),rgba(255,255,255,0))}
+.strip .blk span{position:relative}
+.strip .head{position:absolute;top:0;bottom:0;width:2px;background:#fff;pointer-events:none;box-shadow:0 0 0 1px rgba(0,0,0,.5)}
+.strip .empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px}
+.clips{display:flex;flex-direction:column;gap:6px}
+.clip{border:1px solid var(--line);border-radius:5px;padding:8px;background:var(--bg);display:flex;flex-direction:column;gap:6px;cursor:pointer}
+.clip.sel{border-color:var(--accent);background:#1f1416}
+.clip .top{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:6px;align-items:center}
+.clip .num{font-family:var(--mono);color:var(--muted);font-size:12px}
+.clip .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.clip .ctl{display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.clip .ctl select{width:auto;padding:3px 6px}
+.clip .ctl input[type=number]{width:62px;padding:3px 6px}
+.clip .ctl button{padding:3px 8px;font-size:12px}
+.clip .ctl .sp{flex:1}
+.editor{border-top:1px solid var(--line);padding-top:11px;display:flex;flex-direction:column;gap:11px}
+</style>
+
+<header>
+  <h1>콘텐츠 배너 메이커</h1>
+  <span class="spec">830 × 250 · MP4</span>
+</header>
+
+<div class="wrap">
+  <section class="left">
+    <div class="stage">
+      <canvas id="cv" width="1660" height="500" aria-label="배너 미리보기"></canvas>
+    </div>
+    <div class="hint">미리보기에서 로고나 동영상을 드래그해 위치를 옮기고, 동영상 위에서 휠을 굴리면 확대·축소됩니다. 지금 보이는 클립이 움직입니다.</div>
+
+    <div class="bar">
+      <div class="row between">
+        <div class="row">
+          <button id="playBtn" disabled>재생</button>
+          <span class="time" id="timeLbl">0.00 / 0.00s</span>
+        </div>
+        <span class="time" id="modeLbl"></span>
+      </div>
+      <div class="strip" id="strip" aria-label="전체 타임라인"><div class="empty">클립을 추가하면 여기에 순서대로 표시됩니다</div></div>
+      <div class="hint">타임라인을 클릭하거나 끌어서 위치를 옮깁니다. 밝게 번진 부분이 페이드 구간입니다.</div>
+    </div>
+
+    <div class="bar">
+      <div class="grid2">
+        <label class="f"><span>해상도</span>
+          <select id="res">
+            <option value="1">1배 · 830×250</option>
+            <option value="2" selected>2배 · 1660×500</option>
+            <option value="3">3배 · 2490×750</option>
+          </select>
+        </label>
+        <label class="f"><span>프레임</span>
+          <select id="fps">
+            <option value="24">24 fps</option>
+            <option value="30" selected>30 fps</option>
+            <option value="60">60 fps</option>
+          </select>
+        </label>
+      </div>
+      <div class="row">
+        <button class="primary" id="exportBtn" disabled>MP4로 저장</button>
+        <button id="cancelBtn" hidden>취소</button>
+        <button id="pngBtn">현재 화면 PNG</button>
+      </div>
+      <div class="progress" aria-hidden="true"><i id="prog"></i></div>
+      <div class="msg" id="msg">동영상 클립을 추가하면 MP4로 저장할 수 있습니다.</div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <details open>
+      <summary>동영상 클립 (오른쪽 영역)</summary>
+      <div class="body">
+        <label class="f"><span>동영상 추가 (여러 개 선택 가능)</span><input type="file" id="vidFile" accept="video/*" multiple></label>
+        <div class="clips" id="clipList"></div>
+        <div class="editor" id="editor" hidden>
+          <div class="row between"><b id="edTitle">선택한 클립</b><span class="time" id="edLen"></span></div>
+          <label class="f"><span>원본 위치 <b id="srcPosV">0.00s</b></span><input type="range" id="srcPos" min="0" max="1" step="0.01" value="0"></label>
+          <div class="grid2">
+            <label class="f"><span>시작 (초)</span><input type="number" id="inT" min="0" step="0.01"></label>
+            <label class="f"><span>끝 (초)</span><input type="number" id="outT" min="0" step="0.01"></label>
+          </div>
+          <div class="row">
+            <button id="setIn">여기를 시작으로</button>
+            <button id="setOut">여기를 끝으로</button>
+            <button id="resetTrim">구간 초기화</button>
+          </div>
+          <label class="f"><span>확대 <b id="vZoomV">100%</b></span><input type="range" id="vZoom" min="30" max="400" value="100"></label>
+          <div class="grid2">
+            <label class="f"><span>가로 위치 <b id="vXV">0</b></span><input type="range" id="vX" min="-600" max="600" value="0"></label>
+            <label class="f"><span>세로 위치 <b id="vYV">0</b></span><input type="range" id="vY" min="-400" max="400" value="0"></label>
+          </div>
+          <div class="row"><button id="vReset">위치·확대 초기화</button><button id="vApplyAll">이 위치를 모든 클립에</button></div>
+        </div>
+        <label class="row"><input type="checkbox" id="vClamp" checked> 빈 공간 없이 채우기 유지</label>
+      </div>
+    </details>
+
+    <details open>
+      <summary>영역 비율</summary>
+      <div class="body">
+        <label class="f"><span>왼쪽 사이드 폭 <b id="panelWV">300px</b></span><input type="range" id="panelW" min="120" max="520" value="300"></label>
+        <label class="f"><span>그라데이션 폭 <b id="gradWV">190px</b></span><input type="range" id="gradW" min="0" max="450" value="190"></label>
+        <label class="f"><span>하단 어둡게 <b id="shadeV">35%</b></span><input type="range" id="shade" min="0" max="100" value="35"></label>
+        <div class="grid2">
+          <label class="f"><span>왼쪽 여백 <b id="padLV">33</b></span><input type="range" id="padL" min="10" max="80" value="33"></label>
+          <label class="f"><span>본문 시작 높이 <b id="topYV">66</b></span><input type="range" id="topY" min="30" max="140" value="66"></label>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>타이틀 로고</summary>
+      <div class="body">
+        <input type="file" id="logoFile" accept="image/*" aria-label="로고 이미지">
+        <label class="f"><span>너비 <b id="logoWV">105px</b></span><input type="range" id="logoW" min="20" max="400" value="105"></label>
+        <div class="grid2">
+          <label class="f"><span>가로 위치 <b id="logoXV">30</b></span><input type="range" id="logoX" min="-50" max="500" value="30"></label>
+          <label class="f"><span>세로 위치 <b id="logoYV">8</b></span><input type="range" id="logoY" min="-50" max="220" value="8"></label>
+        </div>
+        <div class="row"><button id="logoClear">로고 지우기</button></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>작품 정보</summary>
+      <div class="body">
+        <div class="grid2">
+          <label class="f"><span>연도</span><input type="text" id="year" value="2016"></label>
+          <label class="f"><span>시즌 수</span><input type="text" id="season" value="시즌 5개"></label>
+        </div>
+        <label class="f"><span>작품명</span><input type="text" id="title" value="시로카네린코"></label>
+        <label class="f"><span>소개 문구 (줄바꿈 가능)</span><textarea id="desc" rows="3">긍지 높게, 고결하게.  너희들, Roselia에 전부를 걸 각오는
+됐어? BanG Dream! 실력파 밴드 Roselia의 이야기.</textarea></label>
+        <div class="grid2">
+          <label class="f"><span>작품명 크기 <b id="titleSizeV">11.5</b></span><input type="range" id="titleSize" min="8" max="24" step="0.5" value="11.5"></label>
+          <label class="f"><span>소개 크기 <b id="descSizeV">9</b></span><input type="range" id="descSize" min="7" max="16" step="0.5" value="9"></label>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>재생 버튼 아래</summary>
+      <div class="body">
+        <label class="f"><span>첫째 줄</span><input type="text" id="cast" value="주연: 시로카네 린코, 미나토 유키나, 히카와 사요, 이마이 리사, 우다가와 아코"></label>
+        <label class="f"><span>둘째 줄</span><input type="text" id="genre" value="장르: 차세대 걸즈 밴드 프로젝트 BanG Dream!"></label>
+        <div class="grid2">
+          <label class="f"><span>글자 크기 <b id="infoSizeV">8</b></span><input type="range" id="infoSize" min="6" max="13" step="0.5" value="8"></label>
+          <label class="f"><span>글자 색</span><input type="color" id="infoColor" value="#a6a6a6"></label>
+        </div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>하단 탭</summary>
+      <div class="body" id="tabsBody">
+        <div class="grid2">
+          <label class="f"><span>시작 위치 <b id="tabXV">225</b></span><input type="range" id="tabX" min="0" max="700" value="225"></label>
+          <label class="f"><span>세로 위치 <b id="tabYV">233</b></span><input type="range" id="tabY" min="150" max="248" value="233"></label>
+          <label class="f"><span>간격 <b id="tabGapV">34</b></span><input type="range" id="tabGap" min="8" max="90" value="34"></label>
+          <label class="f"><span>크기 <b id="tabSizeV">9</b></span><input type="range" id="tabSize" min="6" max="16" step="0.5" value="9"></label>
+        </div>
+        <div id="tabRows" class="panel" style="gap:8px"></div>
+      </div>
+    </details>
+
+    <details open>
+      <summary>글꼴</summary>
+      <div class="body">
+        <label class="f"><span>전체 글꼴</span><select id="font"></select></label>
+        <label class="f"><span>내 글꼴 추가 (ttf · otf · woff)</span><input type="file" id="fontFile" accept=".ttf,.otf,.woff,.woff2"></label>
+        <div class="hint">글꼴마다 지원하는 굵기가 달라서, 없는 굵기는 가장 가까운 굵기로 보입니다.</div>
+      </div>
+    </details>
+  </section>
+</div>
+
+<script>
+const W = 830, H = 250;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+
+const FONTS = [
+  ['Noto Sans KR','본고딕 (Noto Sans KR)'],['IBM Plex Sans KR','IBM Plex Sans KR'],['Gothic A1','Gothic A1'],
+  ['Nanum Gothic','나눔고딕'],['Nanum Myeongjo','나눔명조'],['Noto Serif KR','본명조 (Noto Serif KR)'],
+  ['Hahmlet','함렛'],['Sunflower','선플라워'],['Gowun Dodum','고운돋움'],['Gowun Batang','고운바탕'],
+  ['Black Han Sans','검은고딕'],['Do Hyeon','도현'],['Jua','주아'],['Song Myung','송명'],['Orbit','오르빗'],
+  ['Gugi','구기'],['Nanum Pen Script','나눔손글씨 펜'],['Gaegu','개구'],['Dongle','동글'],['Yeon Sung','연성'],['Hi Melody','하이멜로디']
+];
+
+const S = {
+  panelW:300, gradW:190, shade:35, padL:33, topY:66,
+  logo:{img:null, w:105, x:30, y:8},
+  year:'', season:'', title:'', desc:'', titleSize:11.5, descSize:9,
+  cast:'', genre:'', infoSize:8, infoColor:'#a6a6a6',
+  tabX:225, tabY:233, tabGap:34, tabSize:9,
+  tabs:[
+    {label:'콘텐츠 정보', color:'#ffffff', weight:700},
+    {label:'회차 정보', color:'#e6e6e6', weight:400},
+    {label:'예고편 및 다른 영상', color:'#e6e6e6', weight:400},
+    {label:'비슷한 콘텐츠', color:'#8c8c8c', weight:400},
+    {label:'상세 정보', color:'#8c8c8c', weight:400},
+  ],
+  font:'Noto Sans KR',
+  vid:{clamp:true}
+};
+/* clips: each has its own <video> so the same file can appear twice and two clips can overlap in a fade */
+let clips = [], selId = null, uid = 1, total = 0;
+let gt = 0, playing = false, lastNow = 0, clipPreview = false; // clipPreview: editor scrub shows only the selected clip
+let exporting = false, cancelExport = false;
+const sel = () => clips.find(c => c.id === selId) || null;
+const hasClips = () => clips.length > 0;
+function makeVideo(url){
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  return v;
+}
+function layout(){
+  let T = 0;
+  clips.forEach((c, i) => {
+    const d = Math.max(0.05, c.end - c.start);
+    let f = 0;
+    if (i > 0 && c.trans === 'fade'){ const p = clips[i - 1]; f = Math.max(0, Math.min(c.fade, p._d / 2, d / 2)); }
+    c._d = d; c._f = f; c._T = i === 0 ? 0 : T - f; T = c._T + d;
+  });
+  total = T;
+  if (gt > total) gt = total;
+}
+function activeAt(t){
+  const tt = Math.min(t, Math.max(0, total - 1e-4));
+  return clips.filter(c => tt >= c._T && tt < c._T + c._d);
+}
+const localTime = (c, t) => Math.min(c.start + (t - c._T), c.end - 0.001);
+
+/* ---------- drawing ---------- */
+const fontStr = (w, size) => `${w} ${size}px "${S.font}", "Noto Sans KR", sans-serif`;
+const THUMB = new Path2D("M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z");
+
+function videoRect(cl){
+  const ax = S.panelW, aw = W - S.panelW, ah = H;
+  const vw = cl.el.videoWidth || cl.vw, vh = cl.el.videoHeight || cl.vh;
+  const base = Math.max(aw / vw, ah / vh);
+  const sc = base * cl.zoom, dw = vw * sc, dh = vh * sc;
+  let ox = cl.x, oy = cl.y;
+  if (S.vid.clamp){
+    const mx = Math.max(0, (dw - aw) / 2), my = Math.max(0, (dh - ah) / 2);
+    ox = Math.max(-mx, Math.min(mx, ox)); oy = Math.max(-my, Math.min(my, oy));
+  }
+  return {ax, aw, ah, dx: ax + (aw - dw) / 2 + ox, dy: (ah - dh) / 2 + oy, dw, dh};
+}
+
+function wrapLines(c, text, maxW){
+  const out = [];
+  for (const para of text.split('\n')){
+    if (!para){ out.push(''); continue; }
+    let line = '';
+    for (const word of para.split(/(\s+)/)){
+      const test = line + word;
+      if (c.measureText(test).width <= maxW || !line.trim()){ line = test; }
+      else { out.push(line.trimEnd()); line = word.trimStart(); }
+      while (c.measureText(line).width > maxW && line.length > 1){
+        let i = line.length; while (i > 1 && c.measureText(line.slice(0, i)).width > maxW) i--;
+        out.push(line.slice(0, i)); line = line.slice(i);
+      }
+    }
+    out.push(line.trimEnd());
+  }
+  return out;
+}
+
+function drawClip(c, cl, alpha){
+  if (!cl.el.videoWidth || cl.el.readyState < 2) return;
+  const r = videoRect(cl);
+  c.save(); c.beginPath(); c.rect(r.ax, 0, r.aw, r.ah); c.clip();
+  c.globalAlpha = alpha; c.drawImage(cl.el, r.dx, r.dy, r.dw, r.dh);
+  c.restore();
+}
+// t: global time; clipOnly: draw just that clip (editor scrub)
+function render(c, preview, t, clipOnly){
+  c.fillStyle = '#000'; c.fillRect(0, 0, W, H);
+
+  // right video area
+  if (clipOnly){
+    drawClip(c, clipOnly, 1);
+  } else if (hasClips()){
+    activeAt(t).forEach(cl => {
+      const a = cl._f > 0 && t < cl._T + cl._f ? Math.max(0, (t - cl._T) / cl._f) : 1;
+      drawClip(c, cl, a);
+    });
+  } else if (preview){
+    c.save();
+    c.fillStyle = '#141414'; c.fillRect(S.panelW, 0, W - S.panelW, H);
+    c.strokeStyle = '#262626'; c.lineWidth = 1;
+    for (let x = S.panelW - H; x < W; x += 14){ c.beginPath(); c.moveTo(x, H); c.lineTo(x + H, 0); c.stroke(); }
+    c.fillStyle = '#6e6e6e'; c.font = fontStr(500, 11); c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('동영상을 올려주세요', (S.panelW + S.gradW * 0.6 + W) / 2, H / 2 - 20);
+    c.restore();
+  }
+
+  // gradient from side panel into the video
+  if (S.gradW > 0){
+    const g = c.createLinearGradient(S.panelW, 0, S.panelW + S.gradW, 0);
+    for (let i = 0; i <= 10; i++){ const t = i / 10; const a = Math.pow(1 - t, 1.6); g.addColorStop(t, `rgba(0,0,0,${a.toFixed(3)})`); }
+    c.fillStyle = g; c.fillRect(S.panelW, 0, S.gradW + 1, H);
+  }
+  // solid side panel
+  c.fillStyle = '#000'; c.fillRect(0, 0, S.panelW + 0.5, H);
+
+  // bottom shade behind tabs
+  if (S.shade > 0){
+    const g = c.createLinearGradient(0, H - 60, 0, H);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, `rgba(0,0,0,${(S.shade / 100).toFixed(3)})`);
+    c.fillStyle = g; c.fillRect(0, H - 60, W, 60);
+  }
+
+  // logo
+  if (S.logo.img){
+    const im = S.logo.img, lh = S.logo.w * im.naturalHeight / im.naturalWidth;
+    c.drawImage(im, S.logo.x, S.logo.y, S.logo.w, lh);
+  } else if (preview){
+    c.save(); c.setLineDash([3, 3]); c.strokeStyle = '#555'; c.strokeRect(S.logo.x + .5, S.logo.y + .5, S.logo.w, 44);
+    c.fillStyle = '#777'; c.font = fontStr(400, 9); c.textBaseline = 'middle'; c.fillText('타이틀 로고', S.logo.x + 8, S.logo.y + 22); c.restore();
+  }
+
+  // text block
+  const x = S.padL, maxW = Math.max(80, S.panelW - x - 18);
+  c.textAlign = 'left'; c.textBaseline = 'middle';
+  let y = S.topY;
+  c.fillStyle = '#fff'; c.font = fontStr(700, 8.5);
+  const metaParts = [S.year, S.season].filter(Boolean);
+  let mx = x;
+  metaParts.forEach(p => { c.fillText(p, mx, y); mx += c.measureText(p).width + 10; });
+  y += 9 + S.titleSize * 0.75;
+  c.font = fontStr(700, S.titleSize); c.fillText(S.title, x, y);
+  y += S.titleSize * 0.7 + 8 + S.descSize * 0.5;
+  c.font = fontStr(400, S.descSize);
+  const lh = S.descSize * 1.78;
+  const lines = S.desc.trim() ? wrapLines(c, S.desc, maxW) : [];
+  lines.forEach((ln, i) => c.fillText(ln, x, y + i * lh));
+  const lastY = lines.length ? y + (lines.length - 1) * lh : y - lh;
+
+  // buttons (fixed design)
+  const by = lastY + 27, bh = 27;
+  c.fillStyle = '#e50914'; c.fillRect(x, by, 60, bh);
+  c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x + 11, by + 8.5); c.lineTo(x + 19, by + 13.5); c.lineTo(x + 11, by + 18.5); c.closePath(); c.fill();
+  c.font = fontStr(700, 9); c.fillText('재생', x + 25, by + bh / 2 + .5);
+
+  const fx = x + 67;
+  c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(fx, by, 107, bh);
+  c.strokeStyle = '#5c5c5c'; c.lineWidth = 1; c.strokeRect(fx + .5, by + .5, 106, bh - 1);
+  c.fillStyle = '#fff'; c.fillRect(fx + 10, by + 13, 9, 1.6); c.fillRect(fx + 13.7, by + 9.3, 1.6, 9);
+  c.font = fontStr(500, 8.5); c.fillText('내가 찜한 콘텐츠', fx + 26, by + bh / 2 + .5);
+
+  [[fx + 128, false], [fx + 154, true]].forEach(([cx, down]) => {
+    const cy = by + bh / 2;
+    c.beginPath(); c.arc(cx, cy, 10.5, 0, Math.PI * 2); c.fillStyle = 'rgba(0,0,0,.5)'; c.fill();
+    c.strokeStyle = '#8a8a8a'; c.lineWidth = 1; c.stroke();
+    c.save(); c.translate(cx, cy); if (down) c.rotate(Math.PI); c.scale(.42, .42); c.translate(-12, -11);
+    c.strokeStyle = '#fff'; c.lineWidth = 2.3; c.lineJoin = 'round'; c.stroke(THUMB); c.restore();
+  });
+
+  // info lines under buttons
+  c.font = fontStr(400, S.infoSize); c.fillStyle = S.infoColor;
+  let iy = by + bh + 14;
+  if (S.cast){ c.fillText(S.cast, x, iy); iy += S.infoSize * 2.1; }
+  if (S.genre){ c.fillText(S.genre, x, iy); }
+
+  // bottom tabs
+  let tx = S.tabX;
+  S.tabs.forEach(t => {
+    c.font = fontStr(t.weight, S.tabSize); c.fillStyle = t.color;
+    c.fillText(t.label, tx, S.tabY);
+    tx += c.measureText(t.label).width + S.tabGap;
+  });
+}
+
+function draw(){
+  ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+  render(ctx, true, gt, clipPreview ? sel() : null);
+}
+// keep each clip's <video> lined up with the global clock
+function syncVideos(t, play){
+  const act = new Set(activeAt(t));
+  clips.forEach(c => {
+    const el = c.el;
+    if (clipPreview && c === sel()) return;
+    if (act.has(c)){
+      const lt = localTime(c, t);
+      if (play){
+        if (el.paused){ el.currentTime = lt; el.play().catch(() => {}); }
+        else if (Math.abs(el.currentTime - lt) > 0.25) el.currentTime = lt;
+      } else {
+        if (!el.paused) el.pause();
+        if (!el.seeking && Math.abs(el.currentTime - lt) > 0.02) el.currentTime = lt;
+      }
+    } else {
+      if (!el.paused) el.pause();
+      if (!el.seeking && Math.abs(el.currentTime - c.start) > 0.05) el.currentTime = c.start; // pre-roll to the clip's first frame
+    }
+  });
+}
+function loop(now){
+  if (!exporting){
+    if (playing){
+      gt += (now - lastNow) / 1000;
+      if (gt >= total) gt = 0;
+    }
+    lastNow = now;
+    if (hasClips() && !clipPreview) syncVideos(gt, playing);
+    draw(); updateTime();
+  }
+  requestAnimationFrame(loop);
+}
+
+/* ---------- controls ---------- */
+function bindRange(id, get, set, fmt = v => v){
+  const el = $(id), lbl = $(id + 'V');
+  const show = () => { if (lbl) lbl.textContent = fmt(+el.value); };
+  el.value = get(); show();
+  el.addEventListener('input', () => { set(+el.value); show(); save(); });
+  return () => { el.value = get(); show(); };
+}
+const px = v => v + 'px';
+const syncers = [
+  bindRange('panelW', () => S.panelW, v => S.panelW = v, px),
+  bindRange('gradW', () => S.gradW, v => S.gradW = v, px),
+  bindRange('shade', () => S.shade, v => S.shade = v, v => v + '%'),
+  bindRange('padL', () => S.padL, v => S.padL = v),
+  bindRange('topY', () => S.topY, v => S.topY = v),
+  bindRange('logoW', () => S.logo.w, v => S.logo.w = v, px),
+  bindRange('logoX', () => Math.round(S.logo.x), v => S.logo.x = v),
+  bindRange('logoY', () => Math.round(S.logo.y), v => S.logo.y = v),
+  bindRange('titleSize', () => S.titleSize, v => S.titleSize = v),
+  bindRange('descSize', () => S.descSize, v => S.descSize = v),
+  bindRange('infoSize', () => S.infoSize, v => S.infoSize = v),
+  bindRange('tabX', () => S.tabX, v => S.tabX = v),
+  bindRange('tabY', () => S.tabY, v => S.tabY = v),
+  bindRange('tabGap', () => S.tabGap, v => S.tabGap = v),
+  bindRange('tabSize', () => S.tabSize, v => S.tabSize = v),
+  bindRange('vZoom', () => Math.round((sel()?.zoom ?? 1) * 100), v => { const c = sel(); if (c) c.zoom = v / 100; }, v => v + '%'),
+  bindRange('vX', () => Math.round(sel()?.x ?? 0), v => { const c = sel(); if (c) c.x = v; }),
+  bindRange('vY', () => Math.round(sel()?.y ?? 0), v => { const c = sel(); if (c) c.y = v; }),
+];
+const syncAll = () => syncers.forEach(f => f());
+
+['year','season','title','desc','cast','genre'].forEach(id => {
+  const el = $(id); S[id] = el.value;
+  el.addEventListener('input', () => { S[id] = el.value; save(); });
+});
+$('infoColor').addEventListener('input', e => { S.infoColor = e.target.value; save(); });
+$('vClamp').addEventListener('change', e => { S.vid.clamp = e.target.checked; });
+$('vReset').addEventListener('click', () => { const c = sel(); if (!c) return; c.zoom = 1; c.x = 0; c.y = 0; syncAll(); });
+$('vApplyAll').addEventListener('click', () => { const c = sel(); if (!c) return; clips.forEach(o => { o.zoom = c.zoom; o.x = c.x; o.y = c.y; }); setMsg('모든 클립에 같은 확대·위치를 적용했습니다.', 'ok'); });
+
+// tabs
+const WEIGHTS = [[300,'얇게'],[400,'보통'],[500,'중간'],[700,'굵게'],[900,'아주 굵게']];
+function buildTabRows(){
+  const box = $('tabRows'); box.innerHTML = '';
+  S.tabs.forEach((t, i) => {
+    const row = document.createElement('div'); row.className = 'tabrow';
+    row.innerHTML = `<span class="name"></span>
+      <input type="color" id="tabC${i}" aria-label="${t.label} 색상">
+      <select id="tabW${i}" aria-label="${t.label} 굵기">${WEIGHTS.map(([w, n]) => `<option value="${w}">${n}</option>`).join('')}</select>`;
+    row.querySelector('.name').textContent = t.label;
+    const ci = row.querySelector('input'), ws = row.querySelector('select');
+    ci.value = t.color; ws.value = t.weight;
+    ci.addEventListener('input', () => { t.color = ci.value; save(); });
+    ws.addEventListener('change', () => { t.weight = +ws.value; save(); });
+    box.appendChild(row);
+  });
+}
+
+// fonts
+function buildFontSelect(){
+  const sel = $('font'); const cur = S.font; sel.innerHTML = '';
+  FONTS.forEach(([v, n]) => { const o = document.createElement('option'); o.value = v; o.textContent = n; sel.appendChild(o); });
+  sel.value = FONTS.some(f => f[0] === cur) ? cur : 'Noto Sans KR'; S.font = sel.value;
+}
+function loadFont(name){
+  return Promise.all([300,400,500,700,900].map(w => document.fonts.load(`${w} 12px "${name}"`, '가나다abc').catch(() => {})));
+}
+$('font').addEventListener('change', e => { S.font = e.target.value; loadFont(S.font); save(); });
+$('fontFile').addEventListener('change', async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const name = 'Custom-' + f.name.replace(/\.[^.]+$/, '').replace(/[^\w가-힣-]/g, '');
+  try {
+    const face = new FontFace(name, await f.arrayBuffer());
+    await face.load(); document.fonts.add(face);
+    FONTS.unshift([name, '내 글꼴: ' + f.name]); S.font = name; buildFontSelect(); $('font').value = name;
+    setMsg(`글꼴 "${f.name}"을 추가했습니다.`, 'ok');
+  } catch { setMsg('이 글꼴 파일을 읽지 못했습니다. ttf, otf, woff 파일인지 확인해 주세요.', 'err'); }
+});
+
+// logo
+$('logoFile').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const img = new Image();
+  img.onload = () => { S.logo.img = img; };
+  img.src = URL.createObjectURL(f);
+});
+$('logoClear').addEventListener('click', () => { S.logo.img = null; $('logoFile').value = ''; });
+
+// clips
+const fmt = s => s.toFixed(2);
+function enableTransport(){ ['playBtn'].forEach(id => $(id).disabled = !hasClips()); $('exportBtn').disabled = !hasClips(); }
+async function addFiles(files){
+  for (const f of files){
+    const url = URL.createObjectURL(f);
+    const el = makeVideo(url);
+    try {
+      await new Promise((res, rej) => { el.onloadedmetadata = res; el.onerror = rej; });
+    } catch { setMsg(`${f.name}을 열지 못했습니다. MP4(H.264)나 WebM 파일을 사용해 주세요.`, 'err'); URL.revokeObjectURL(url); continue; }
+    const c = {id:uid++, name:f.name, url, el, dur:el.duration, vw:el.videoWidth, vh:el.videoHeight,
+      start:0, end:el.duration, zoom:1, x:0, y:0, trans:'cut', fade:0.5};
+    clips.push(c); selId = c.id;
+  }
+  layout(); renderClipUI(); enableTransport();
+  if (hasClips()) setMsg(`클립 ${clips.length}개 · 전체 ${fmt(total)}초`, '');
+}
+$('vidFile').addEventListener('change', e => { addFiles([...e.target.files]); e.target.value = ''; });
+
+function selectClip(id, jump){
+  selId = id; clipPreview = false;
+  const c = sel();
+  if (jump && c){ gt = c._T + (c._f || 0); }
+  renderClipUI();
+}
+function moveClip(i, d){
+  const j = i + d; if (j < 0 || j >= clips.length) return;
+  [clips[i], clips[j]] = [clips[j], clips[i]]; layout(); renderClipUI();
+}
+function dupClip(i){
+  const o = clips[i];
+  const c = {...o, id:uid++, el:makeVideo(o.url)};
+  delete c._T; delete c._d; delete c._f;
+  clips.splice(i + 1, 0, c); selId = c.id; layout(); renderClipUI();
+}
+function delClip(i){
+  const [c] = clips.splice(i, 1);
+  c.el.pause(); c.el.removeAttribute('src'); c.el.load();
+  if (!clips.some(o => o.url === c.url)) URL.revokeObjectURL(c.url);
+  if (selId === c.id) selId = clips[Math.min(i, clips.length - 1)]?.id ?? null;
+  clipPreview = false; layout(); renderClipUI(); enableTransport();
+  if (!hasClips()){ playing = false; gt = 0; $('playBtn').textContent = '재생'; }
+}
+
+function renderClipUI(){
+  // list
+  const box = $('clipList'); box.innerHTML = '';
+  clips.forEach((c, i) => {
+    const row = document.createElement('div');
+    row.className = 'clip' + (c.id === selId ? ' sel' : '');
+    row.innerHTML = `<div class="top"><span class="num">${i + 1}</span><span class="nm"></span><span class="time">${fmt(c._d)}s</span></div>
+      <div class="ctl">
+        <select aria-label="앞 클립과의 전환" ${i === 0 ? 'disabled' : ''}>
+          <option value="cut">컷</option><option value="fade">페이드</option>
+        </select>
+        <input type="number" min="0.1" max="5" step="0.1" aria-label="페이드 길이(초)" title="페이드 길이(초)">
+        <span class="sp"></span>
+        <button data-a="up" aria-label="위로">↑</button><button data-a="down" aria-label="아래로">↓</button>
+        <button data-a="dup">복제</button><button data-a="del">삭제</button>
+      </div>`;
+    row.querySelector('.nm').textContent = c.name;
+    const ts = row.querySelector('select'), fi = row.querySelector('input');
+    ts.value = i === 0 ? 'cut' : c.trans; fi.value = c.fade; fi.hidden = i === 0 || c.trans !== 'fade';
+    if (i === 0) ts.title = '첫 클립은 전환이 없습니다';
+    ts.addEventListener('change', () => { c.trans = ts.value; fi.hidden = c.trans !== 'fade'; layout(); renderStrip(); setMsg(`클립 ${clips.length}개 · 전체 ${fmt(total)}초`, ''); });
+    fi.addEventListener('input', () => { c.fade = Math.max(0.1, +fi.value || 0.5); layout(); renderStrip(); setMsg(`클립 ${clips.length}개 · 전체 ${fmt(total)}초`, ''); });
+    row.addEventListener('click', e => {
+      const a = e.target.closest('button')?.dataset.a;
+      if (a === 'up') return moveClip(i, -1);
+      if (a === 'down') return moveClip(i, 1);
+      if (a === 'dup') return dupClip(i);
+      if (a === 'del') return delClip(i);
+      if (e.target.closest('select,input')) return;
+      selectClip(c.id, true);
+    });
+    box.appendChild(row);
+  });
+  // editor
+  const c = sel();
+  $('editor').hidden = !c;
+  if (c){
+    $('edTitle').textContent = `${clips.indexOf(c) + 1}번 클립`;
+    $('srcPos').max = c.dur;
+    $('inT').max = $('outT').max = c.dur.toFixed(2);
+    syncEditor();
+  }
+  syncAll(); renderStrip();
+}
+function syncEditor(){
+  const c = sel(); if (!c) return;
+  $('edLen').textContent = `${fmt(c.start)} – ${fmt(c.end)}s · ${fmt(c.end - c.start)}초 / 원본 ${fmt(c.dur)}초`;
+  if (document.activeElement !== $('inT')) $('inT').value = fmt(c.start);
+  if (document.activeElement !== $('outT')) $('outT').value = fmt(c.end);
+}
+function editorTime(){
+  const c = sel(); if (!c) return 0;
+  if (clipPreview) return c.el.currentTime;
+  if (activeAt(gt).includes(c)) return localTime(c, gt);
+  return c.el.currentTime;
+}
+function setTrim(start, end){
+  const c = sel(); if (!c) return;
+  c.start = Math.max(0, Math.min(start, c.dur - 0.1));
+  c.end = Math.min(c.dur, Math.max(end, c.start + 0.1));
+  layout(); syncEditor(); renderStrip();
+  const t = clips.find(o => o === c); if (t) document.querySelector('#clipList .clip.sel .time').textContent = fmt(c._d) + 's';
+}
+$('srcPos').addEventListener('input', e => {
+  const c = sel(); if (!c) return;
+  playing = false; $('playBtn').textContent = '재생'; clips.forEach(o => o.el.pause());
+  clipPreview = true; c.el.currentTime = +e.target.value;
+});
+$('setIn').addEventListener('click', () => { const c = sel(); if (c) setTrim(editorTime(), c.end); });
+$('setOut').addEventListener('click', () => { const c = sel(); if (c) setTrim(c.start, editorTime()); });
+$('resetTrim').addEventListener('click', () => { const c = sel(); if (c) setTrim(0, c.dur); });
+$('inT').addEventListener('change', e => { const c = sel(); if (c) setTrim(+e.target.value, c.end); });
+$('outT').addEventListener('change', e => { const c = sel(); if (c) setTrim(c.start, +e.target.value); });
+
+// timeline strip
+function renderStrip(){
+  const st = $('strip');
+  if (!hasClips()){ st.innerHTML = '<div class="empty">클립을 추가하면 여기에 순서대로 표시됩니다</div>'; return; }
+  st.innerHTML = '';
+  clips.forEach((c, i) => {
+    const b = document.createElement('div');
+    b.className = 'blk' + (c.id === selId ? ' sel' : '');
+    b.style.left = (c._T / total * 100) + '%'; b.style.width = `calc(${c._d / total * 100}% - 1px)`; b.style.zIndex = i + 1;
+    b.innerHTML = (c._f > 0 ? `<i class="fade" style="width:${c._f / c._d * 100}%"></i>` : '') + `<span>${i + 1}</span>`;
+    b.title = c.name;
+    st.appendChild(b);
+  });
+  const h = document.createElement('div'); h.className = 'head'; h.id = 'head'; st.appendChild(h);
+  placeHead();
+}
+function placeHead(){ const h = $('head'); if (h && total > 0) h.style.left = `calc(${gt / total * 100}% - 1px)`; }
+let stripDrag = false;
+function stripSeek(e){
+  const r = $('strip').getBoundingClientRect();
+  gt = Math.max(0, Math.min(total, (e.clientX - r.left) / r.width * total));
+  clipPreview = false;
+  const act = activeAt(gt); const top = act[act.length - 1];
+  if (top && top.id !== selId){ selId = top.id; renderClipUI(); }
+}
+$('strip').addEventListener('pointerdown', e => { if (!hasClips()) return; stripDrag = true; $('strip').setPointerCapture(e.pointerId); stripSeek(e); });
+$('strip').addEventListener('pointermove', e => { if (stripDrag) stripSeek(e); });
+$('strip').addEventListener('pointerup', () => { stripDrag = false; });
+$('strip').addEventListener('pointercancel', () => { stripDrag = false; });
+
+$('playBtn').addEventListener('click', () => {
+  if (!hasClips()) return;
+  clipPreview = false;
+  playing = !playing;
+  if (playing && gt >= total - 0.01) gt = 0;
+  if (!playing) clips.forEach(c => c.el.pause());
+  $('playBtn').textContent = playing ? '일시정지' : '재생';
+});
+function updateTime(){
+  if (!hasClips()){ $('timeLbl').textContent = '0.00 / 0.00s'; $('modeLbl').textContent = ''; return; }
+  const c = sel();
+  if (clipPreview && c){
+    $('timeLbl').textContent = `${fmt(c.el.currentTime)}s (원본)`;
+    $('modeLbl').textContent = `${clips.indexOf(c) + 1}번 클립 원본 보는 중`;
+  } else {
+    $('timeLbl').textContent = `${fmt(gt)} / ${fmt(total)}s`;
+    $('modeLbl').textContent = `클립 ${clips.length}개`;
+  }
+  if (c && document.activeElement !== $('srcPos')){ $('srcPos').value = editorTime(); }
+  if (c) $('srcPosV').textContent = fmt(editorTime()) + 's';
+  placeHead();
+}
+
+/* ---------- canvas drag / wheel ---------- */
+let drag = null;
+function toBanner(e){ const r = cv.getBoundingClientRect(); return {x:(e.clientX - r.left) / r.width * W, y:(e.clientY - r.top) / r.height * H}; }
+function logoBox(){ const h = S.logo.img ? S.logo.w * S.logo.img.naturalHeight / S.logo.img.naturalWidth : 44; return {x:S.logo.x, y:S.logo.y, w:S.logo.w, h}; }
+function clipUnderHead(){
+  if (clipPreview) return sel();
+  const act = activeAt(gt); return act[act.length - 1] || null;
+}
+cv.addEventListener('pointerdown', e => {
+  const p = toBanner(e), b = logoBox();
+  if (p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h) drag = {kind:'logo', p, ox:S.logo.x, oy:S.logo.y};
+  else if (p.x > S.panelW){
+    const c = clipUnderHead();
+    if (c && c.el.videoWidth){
+      if (c.id !== selId){ selId = c.id; renderClipUI(); }
+      const r = videoRect(c); // start from the clamped position so dragging feels direct
+      drag = {kind:'video', c, p, ox:r.dx - (r.ax + (r.aw - r.dw) / 2), oy:r.dy - (r.ah - r.dh) / 2};
+    }
+  }
+  if (drag){ cv.setPointerCapture(e.pointerId); cv.classList.add('dragging'); }
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; const p = toBanner(e), dx = p.x - drag.p.x, dy = p.y - drag.p.y;
+  if (drag.kind === 'logo'){ S.logo.x = Math.round(drag.ox + dx); S.logo.y = Math.round(drag.oy + dy); }
+  else { drag.c.x = drag.ox + dx; drag.c.y = drag.oy + dy; }
+  syncAll();
+});
+const endDrag = () => { if (drag){ drag = null; cv.classList.remove('dragging'); save(); } };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('wheel', e => {
+  const p = toBanner(e), c = clipUnderHead();
+  if (!c || p.x <= S.panelW) return;
+  e.preventDefault();
+  if (c.id !== selId){ selId = c.id; renderClipUI(); }
+  c.zoom = Math.max(.3, Math.min(4, c.zoom * (e.deltaY < 0 ? 1.05 : 1 / 1.05)));
+  syncAll();
+}, {passive:false});
+/* ---------- export ---------- */
+function setMsg(t, kind){ const m = $('msg'); m.textContent = t; m.className = 'msg' + (kind ? ' ' + kind : ''); }
+function seekTo(v, t){
+  return new Promise(res => {
+    if (Math.abs(v.currentTime - t) < 1e-4 && v.readyState >= 2 && !v.seeking) return res();
+    const done = () => { clearTimeout(to); v.removeEventListener('seeked', done); res(); };
+    const to = setTimeout(done, 4000);
+    v.addEventListener('seeked', done);
+    v.currentTime = t;
+  });
+}
+async function pickCodec(w, h, fps, bitrate){
+  for (const codec of ['avc1.640033','avc1.640028','avc1.4d0033','avc1.4d0028','avc1.42003e','avc1.42001f']){
+    const cfg = {codec, width:w, height:h, bitrate, framerate:fps};
+    try { const r = await VideoEncoder.isConfigSupported(cfg); if (r.supported) return cfg; } catch {}
+  }
+  return null;
+}
+async function offerFile(filename, blob){
+  let dl = null;
+  try { dl = await window.claude?.use?.('downloads'); } catch {}
+  if (dl){
+    try { await dl.save({filename, data:blob}); setMsg(`${filename} 저장 완료`, 'ok'); }
+    catch (err){ setMsg(err?.code === 'declined' ? '저장을 취소했습니다.' : `저장하지 못했습니다 (${err?.code || '오류'}). 다시 시도해 주세요.`, err?.code === 'declined' ? '' : 'err'); }
+    return;
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  setMsg(`${filename} 저장 완료`, 'ok');
+}
+const safeName = () => (S.title || 'banner').replace(/[\\/:*?"<>|]/g, '').trim() || 'banner';
+
+$('exportBtn').addEventListener('click', async () => {
+  if (!hasClips() || exporting) return;
+  if (typeof VideoEncoder === 'undefined' || typeof Mp4Muxer === 'undefined'){
+    setMsg('이 브라우저는 MP4 인코딩을 지원하지 않습니다. 최신 크롬이나 엣지에서 열어 주세요.', 'err'); return;
+  }
+  const sc = +$('res').value, fps = +$('fps').value, w = W * sc, h = H * sc;
+  const bitrate = {1:5e6, 2:12e6, 3:20e6}[sc];
+  const cfg = await pickCodec(w, h, fps, bitrate);
+  if (!cfg){ setMsg('이 해상도의 H.264 인코딩을 지원하지 않습니다. 해상도를 낮춰 보세요.', 'err'); return; }
+
+  exporting = true; cancelExport = false; playing = false; clipPreview = false; $('playBtn').textContent = '재생';
+  clips.forEach(c => c.el.pause());
+  ['exportBtn','pngBtn','playBtn','vidFile'].forEach(id => $(id).disabled = true); $('cancelBtn').hidden = false;
+  await loadFont(S.font);
+  layout();
+
+  const off = document.createElement('canvas'); off.width = w; off.height = h;
+  const oc = off.getContext('2d'); oc.setTransform(sc, 0, 0, sc, 0, 0);
+  const target = new Mp4Muxer.ArrayBufferTarget();
+  const muxer = new Mp4Muxer.Muxer({target, video:{codec:'avc', width:w, height:h, frameRate:fps}, fastStart:'in-memory', firstTimestampBehavior:'offset'});
+  let encErr = null;
+  const enc = new VideoEncoder({output:(chunk, meta) => muxer.addVideoChunk(chunk, meta), error:e => { encErr = e; }});
+  enc.configure(cfg);
+
+  const frames = Math.max(1, Math.round(total * fps));
+  try {
+    for (let i = 0; i < frames; i++){
+      if (cancelExport) throw new Error('cancel');
+      if (encErr) throw encErr;
+      const t = i / fps;
+      await Promise.all(activeAt(t).map(c => seekTo(c.el, localTime(c, t))));
+      render(oc, false, t);
+      const frame = new VideoFrame(off, {timestamp:Math.round(i * 1e6 / fps), duration:Math.round(1e6 / fps)});
+      enc.encode(frame, {keyFrame: i % (fps * 2) === 0}); frame.close();
+      while (enc.encodeQueueSize > 6) await new Promise(r => setTimeout(r, 4));
+      if (i % 3 === 0){
+        gt = t; $('prog').style.width = (i / frames * 100).toFixed(1) + '%'; setMsg(`인코딩 중 ${i + 1} / ${frames} 프레임`, '');
+        ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); ctx.drawImage(off, 0, 0, W, H); placeHead();
+      }
+    }
+    await enc.flush(); muxer.finalize(); enc.close();
+    $('prog').style.width = '100%';
+    const blob = new Blob([target.buffer], {type:'video/mp4'});
+    setMsg(`완성 (${(blob.size / 1048576).toFixed(1)}MB). 저장 창을 확인해 주세요.`, 'ok');
+    await offerFile(`${safeName()}_${w}x${h}.mp4`, blob);
+  } catch (err){
+    try { enc.close(); } catch {}
+    setMsg(err?.message === 'cancel' ? '저장을 취소했습니다.' : '인코딩 중 오류가 났습니다: ' + (err?.message || err), err?.message === 'cancel' ? '' : 'err');
+  } finally {
+    exporting = false; $('cancelBtn').hidden = true; setTimeout(() => $('prog').style.width = '0', 1500);
+    ['exportBtn','pngBtn','playBtn','vidFile'].forEach(id => $(id).disabled = false);
+    gt = 0;
+  }
+});
+$('cancelBtn').addEventListener('click', () => { cancelExport = true; });
+$('pngBtn').addEventListener('click', async () => {
+  const sc = +$('res').value, off = document.createElement('canvas'); off.width = W * sc; off.height = H * sc;
+  const oc = off.getContext('2d'); oc.setTransform(sc, 0, 0, sc, 0, 0); render(oc, false, gt, clipPreview ? sel() : null);
+  off.toBlob(b => b && offerFile(`${safeName()}_${off.width}x${off.height}.png`, b), 'image/png');
+});
+
+/* ---------- remember text & layout settings (this browser only) ---------- */
+const KEY = 'banner-maker-v1';
+function save(){
+  try {
+    const {logo, vid, ...rest} = S;
+    localStorage.setItem(KEY, JSON.stringify({...rest, logo:{w:logo.w, x:logo.x, y:logo.y}}));
+  } catch {}
+}
+function restore(){
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || 'null'); if (!d) return;
+    const {logo, tabs, font, ...rest} = d;
+    Object.assign(S, rest); if (logo) Object.assign(S.logo, logo);
+    if (Array.isArray(tabs)) tabs.forEach((t, i) => S.tabs[i] && Object.assign(S.tabs[i], {color:t.color, weight:t.weight}));
+    if (font && FONTS.some(f => f[0] === font)) S.font = font;
+    ['year','season','title','desc','cast','genre'].forEach(id => { if (typeof S[id] === 'string') $(id).value = S[id]; });
+    $('infoColor').value = S.infoColor;
+  } catch {}
+}
+
+restore();
+['year','season','title','desc','cast','genre'].forEach(id => S[id] = $(id).value);
+buildTabRows(); buildFontSelect(); renderClipUI(); enableTransport();
+loadFont(S.font);
+requestAnimationFrame(loop);
+</script>
+
+</body></html>
