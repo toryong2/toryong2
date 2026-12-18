@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>퍼스나콘 메이커</title>
+<meta name="claude:search" content="이미지를 붙여 넣거나 올려서 1:1 정사각 퍼스나콘(프로필 아이콘)을 만드는 툴. 확대·이동으로 위치를 맞추고 모서리 둥글기, 안쪽 테두리 on/off, 굵기, 단색 또는 그라데이션 색을 정한 뒤 바깥이 투명한 PNG로 저장한다. 아바타 크롭, 원형 프로필 아이콘 만들기와 비슷하다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff4f7,#1b1219);--panel:light-dark(#ffffff,#271a24);--ink:light-dark(#2a1622,#f8e9f0);--mute:light-dark(#7d6472,#bba3b0);--line:light-dark(#f1d6e0,#3d2a37);--acc:#fc5182;--chk1:light-dark(#ffffff,#2f2230);--chk2:light-dark(#f3e6ec,#3a2b39)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Gothic A1",system-ui,sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{max-width:1100px;margin:0 auto;padding:22px 16px 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0;font-weight:800}
+header p{margin:0;color:var(--mute);font-size:15px}
+main{max-width:1100px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px}
+#wrap{position:relative;width:min(100%,420px);aspect-ratio:1;border-radius:14px;background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/24px 24px;touch-action:none;cursor:grab;overflow:hidden}
+#wrap.drag{cursor:grabbing}
+#wrap.over{outline:3px dashed var(--acc);outline-offset:-6px}
+#cv{width:100%;height:100%;display:block}
+#empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:30px;color:var(--mute);pointer-events:none;font-size:15px}
+#empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.zoom{width:min(100%,420px);display:flex;align-items:center;gap:10px}
+.zoom span{font-size:14px;color:var(--mute);white-space:nowrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;font-size:15px}
+.btn.main{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+#msg{min-height:22px;font-size:14px;color:var(--mute);text-align:center}
+#strip{width:100%;display:flex;gap:10px;overflow-x:auto;padding:4px 2px 8px}
+#strip:empty{display:none}
+.it{position:relative;flex:none}
+.it>button.th{width:64px;height:64px;padding:0;border:2px solid transparent;border-radius:14px;background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/12px 12px;cursor:pointer;display:block}
+.it>button.th[aria-current=true]{border-color:var(--acc)}
+.it img{width:100%;height:100%;display:block;border-radius:11px}
+.it .x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:var(--panel);font-size:14px;line-height:24px;cursor:pointer;padding:0}
+.it .n{font-size:11px;color:var(--mute);text-align:center;margin-top:2px}
+.out{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
+.out img{width:75px;height:75px;display:block}
+.out figure{margin:0;text-align:center;font-size:12px;color:var(--mute)}
+.out figure img.big{width:150px;height:150px}
+</style>
+<header><h1>퍼스나콘 메이커</h1><p>이미지 붙여 넣기(Ctrl+V) · 드래그 · 파일 선택 → 위치 맞추고 저장 · 여러 장 동시 작업</p></header>
+<main>
+<section class="stage">
+  <div id="wrap" tabindex="0" aria-label="미리보기. 끌어서 위치 이동, 휠로 확대">
+    <canvas id="cv" width="840" height="840"></canvas>
+    <div id="empty"><div><b>여기에 이미지를 붙여 넣으세요</b>Ctrl+V · 끌어다 놓기 · 아래 버튼<br>여러 장을 한 번에 넣어도 돼요</div></div>
+  </div>
+  <div class="zoom"><span>확대</span><input id="zoom" type="range" min="1" max="6" step="0.01" value="1" aria-label="확대"><span id="zv">100%</span></div>
+  <div class="row">
+    <button class="btn" id="pick">이미지 선택</button>
+    <button class="btn" id="fit">위치 초기화</button>
+    <input id="file" type="file" accept="image/*" multiple hidden>
+  </div>
+  <div id="strip" aria-label="작업 목록"></div>
+  <div class="out" id="outs"></div>
+  <div class="row">
+    <button class="btn main" id="save" disabled>이 이미지 저장</button>
+    <button class="btn main" id="saveAll" disabled>전체 ZIP 저장</button>
+    <button class="btn" id="copy" disabled>이미지 복사</button>
+  </div>
+  <div id="msg"></div>
+</section>
+
+<style>
+.ctl{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:6px 20px 18px}
+.ctl h2{font-size:16px;margin:18px 0 10px;font-weight:800}
+.f{display:grid;grid-template-columns:7em minmax(0,1fr) 4.2em;align-items:center;gap:10px;margin:8px 0;font-size:15px}
+.f output{text-align:end;color:var(--mute);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc);height:30px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{min-height:40px;padding:0 14px;border:0;background:none;cursor:pointer;font-size:15px}
+.seg button[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:600}
+.sw{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.sw button{width:36px;height:36px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line);cursor:pointer}
+.colors{display:flex;gap:12px;align-items:center;flex-wrap:wrap;font-size:15px}
+.colors label{display:flex;gap:6px;align-items:center}
+input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:2px;cursor:pointer}
+input[type=text]{width:7em;height:36px;border:1px solid var(--line);border-radius:8px;background:none;padding:0 8px;font-size:16px}
+.tog{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:600}
+.tog input{width:22px;height:22px;accent-color:var(--acc)}
+select{height:40px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 10px;font-size:16px}
+#strokeBox[hidden]{display:none}
+.note{font-size:13px;color:var(--mute);margin:12px 0 0}
+</style>
+<section class="ctl">
+  <h2>모양</h2>
+  <div class="f"><label for="rad">모서리 둥글기</label><input id="rad" type="range" min="0" max="50" step="1" value="50"><output id="radv">원</output></div>
+  <div class="f"><label for="size">저장 크기</label>
+    <select id="size"><option value="50">50 × 50</option><option value="100">100 × 100</option><option value="150" selected>150 × 150</option><option value="200">200 × 200</option><option value="250">250 × 250</option><option value="300">300 × 300</option></select><span></span></div>
+
+  <h2>테두리 (안쪽)</h2>
+  <label class="tog"><input type="checkbox" id="stroke" checked> 테두리 사용</label>
+  <div id="strokeBox">
+    <div class="f"><label for="sw">굵기</label><input id="sw" type="range" min="1" max="20" step="0.5" value="4"><output id="swv">4px</output></div>
+    <div style="margin:10px 0"><div class="seg" role="group" aria-label="색 방식"><button id="mSolid" aria-pressed="true">단색</button><button id="mGrad" aria-pressed="false">그라데이션</button></div></div>
+    <div class="sw" id="presets" aria-label="샘플 색"></div>
+    <div class="colors">
+      <label>색 1 <input type="color" id="c1" value="#fc5182"><input type="text" id="c1t" value="#fc5182" aria-label="색 1 코드"></label>
+      <label id="c2l" hidden>색 2 <input type="color" id="c2" value="#ffa064"><input type="text" id="c2t" value="#ffa064" aria-label="색 2 코드"></label>
+    </div>
+    <div class="f" id="angRow" hidden><label for="ang">방향</label><input id="ang" type="range" min="0" max="360" step="5" value="135"><output id="angv">135°</output></div>
+  </div>
+  <div class="row" style="justify-content:flex-start;margin-top:16px"><button class="btn" id="applyAll" disabled>이 설정을 전체에 적용</button></div>
+  <p class="note">모양·테두리 설정은 이미지마다 따로 기억돼요. 새로 넣는 이미지는 마지막에 쓴 설정으로 시작해요. 굵기는 150px 기준 값이고, 저장 크기를 키우면 같은 비율로 커져요.</p>
+</section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
+const PRESETS=['#ffa064','#3c3981','#fc5182','#f673b7','#c692cd','#5bb8f0','#47c28a','#2a1622','#ffffff'];
+const DEF={rad:50,stroke:true,sw:4,mode:'solid',c1:'#fc5182',c2:'#ffa064',ang:135};
+let last={...DEF},outSize=150;
+try{const v=JSON.parse(localStorage.getItem('pcon')||'{}');if(v.last)Object.assign(last,v.last);if([50,100,150,200,250,300].includes(v.size))outSize=v.size}catch(e){}
+const items=[];let cur=-1;
+const it=()=>items[cur];
+let st={...last}; // settings shown in panel = current item's
+
+function rr(c,x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));c.beginPath();c.moveTo(x+r,y);c.arcTo(x+w,y,x+w,y+h,r);c.arcTo(x+w,y+h,x,y+h,r);c.arcTo(x,y+h,x,y,r);c.arcTo(x,y,x+w,y,r);c.closePath()}
+
+function paint(c,S,item,set){
+  c.clearRect(0,0,S,S);
+  const r=set.rad/50*S/2;
+  c.save();rr(c,0,0,S,S,r);c.clip();
+  if(item){
+    const im=item.img,base=Math.max(S/im.width,S/im.height)*item.zoom;
+    const w=im.width*base,h=im.height*base;
+    c.imageSmoothingQuality='high';
+    c.drawImage(im,(S-w)/2+item.ox*S,(S-h)/2+item.oy*S,w,h);
+  }
+  c.restore();
+  if(set.stroke){
+    const lw=set.sw*S/150,h=lw/2;
+    let col=set.c1;
+    if(set.mode==='grad'){
+      const a=(set.ang-90)*Math.PI/180,dx=Math.cos(a)*S/2,dy=Math.sin(a)*S/2;
+      col=c.createLinearGradient(S/2-dx,S/2-dy,S/2+dx,S/2+dy);col.addColorStop(0,set.c1);col.addColorStop(1,set.c2);
+    }
+    c.save();rr(c,h,h,S-lw,S-lw,Math.max(0,r-h));c.lineWidth=lw;c.strokeStyle=col;c.stroke();c.restore();
+  }
+}
+function render(item,S){const o=document.createElement('canvas');o.width=o.height=S;paint(o.getContext('2d'),S,item,item.set);return o}
+const toBlob=cnv=>new Promise(r=>cnv.toBlob(r,'image/png'));
+
+let tmr;
+function draw(){
+  paint(ctx,cv.width,it(),st);
+  $('empty').style.display=it()?'none':'';
+  clearTimeout(tmr);tmr=setTimeout(()=>{updOut();updThumb(cur)},120);
+}
+function updOut(){
+  const box=$('outs');
+  if(!it()){box.innerHTML='';return}
+  const url=render(it(),outSize).toDataURL('image/png');
+  box.innerHTML=`<figure><img class="big" src="${url}" alt="결과"><figcaption>실제 결과 (우클릭·길게 눌러 저장 가능)</figcaption></figure><figure><img src="${url}" alt="작게"><figcaption>작게</figcaption></figure>`;
+}
+function updThumb(i){const x=items[i];if(!x)return;const el=document.querySelector(`[data-i="${i}"] img`);if(el)el.src=render(x,128).toDataURL('image/png')}
+function strip(){
+  $('strip').innerHTML=items.map((x,i)=>`<div class="it" data-i="${i}"><button class="th" data-sel="${i}" aria-current="${i===cur}" aria-label="${i+1}번 이미지"><img alt=""></button><button class="x" data-del="${i}" aria-label="${i+1}번 삭제">×</button><div class="n">${i+1}</div></div>`).join('');
+  items.forEach((_,i)=>updThumb(i));
+  const on=items.length>0;
+  $('save').disabled=$('copy').disabled=$('applyAll').disabled=!on;
+  $('saveAll').disabled=!on;
+  $('saveAll').textContent=items.length>1?`전체 ZIP 저장 (${items.length}장)`:'전체 ZIP 저장';
+}
+function persist(){try{localStorage.setItem('pcon',JSON.stringify({last,size:outSize}))}catch(e){}}
+function msg(t){$('msg').textContent=t}
+
+function select(i){
+  cur=i;
+  st=it()?it().set:{...last};
+  $('zoom').value=it()?it().zoom:1;$('zv').textContent=Math.round((it()?it().zoom:1)*100)+'%';
+  sync();strip();draw();
+}
+function add(files){
+  const imgs=[...files].filter(f=>f&&/^image\//.test(f.type));
+  if(!imgs.length){msg('이미지 파일이 아니에요.');return}
+  Promise.all(imgs.map(f=>new Promise(res=>{const im=new Image();im.onload=()=>res({img:im,name:(f.name||'image').replace(/\.[^.]+$/,''),zoom:1,ox:0,oy:0,set:{...last}});im.onerror=()=>res(null);im.src=URL.createObjectURL(f)}))).then(list=>{
+    const ok=list.filter(Boolean),start=items.length;
+    items.push(...ok);
+    if(ok.length)select(start);
+    msg(ok.length<list.length?'열 수 없는 이미지가 있었어요.':ok.length>1?`${ok.length}장 추가했어요. 아래 목록에서 골라 하나씩 맞추세요.`:'끌어서 위치를, 휠이나 슬라이더로 크기를 맞추세요.');
+  });
+}
+
+// inputs
+$('pick').onclick=()=>$('file').click();
+$('file').onchange=e=>{add(e.target.files);e.target.value=''};
+addEventListener('paste',e=>{const fs=[...(e.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile());if(fs.length){e.preventDefault();add(fs)}});
+['dragenter','dragover'].forEach(t=>wrap.addEventListener(t,e=>{e.preventDefault();wrap.classList.add('over')}));
+['dragleave','drop'].forEach(t=>wrap.addEventListener(t,()=>wrap.classList.remove('over')));
+wrap.addEventListener('drop',e=>{e.preventDefault();add(e.dataTransfer.files)});
+$('strip').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.del!=null){const i=+b.dataset.del;items.splice(i,1);select(items.length?Math.min(cur>i?cur-1:cur,items.length-1):-1);return}
+  if(b.dataset.sel!=null)select(+b.dataset.sel);
+};
+
+// pan / zoom
+const pts=new Map();let pinch=null;
+wrap.addEventListener('pointerdown',e=>{if(!it())return;wrap.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});wrap.classList.add('drag');if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:it().zoom}}});
+wrap.addEventListener('pointermove',e=>{
+  if(!pts.has(e.pointerId)||!it())return;
+  const p=pts.get(e.pointerId),W=wrap.clientWidth;
+  if(pts.size===1){it().ox+=(e.clientX-p.x)/W;it().oy+=(e.clientY-p.y)/W}
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2&&pinch){const [a,b]=[...pts.values()];setZoom(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d)}
+  draw();
+});
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)wrap.classList.remove('drag')};
+wrap.addEventListener('pointerup',up);wrap.addEventListener('pointercancel',up);
+wrap.addEventListener('wheel',e=>{if(!it())return;e.preventDefault();setZoom(it().zoom*Math.exp(-e.deltaY*0.0015));draw()},{passive:false});
+wrap.addEventListener('keydown',e=>{if(!it())return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();it().ox+=k[0]*0.005;it().oy+=k[1]*0.005;draw()}});
+function setZoom(z){if(!it())return;it().zoom=Math.min(6,Math.max(1,z));$('zoom').value=it().zoom;$('zv').textContent=Math.round(it().zoom*100)+'%'}
+$('zoom').oninput=e=>{setZoom(+e.target.value);draw()};
+$('fit').onclick=()=>{if(!it())return;setZoom(1);it().ox=it().oy=0;draw()};
+
+// controls
+function sync(){
+  $('rad').value=st.rad;$('radv').textContent=st.rad>=50?'원':st.rad+'%';
+  $('size').value=outSize;
+  $('stroke').checked=st.stroke;$('strokeBox').hidden=!st.stroke;
+  $('sw').value=st.sw;$('swv').textContent=st.sw+'px';
+  $('mSolid').setAttribute('aria-pressed',st.mode==='solid');$('mGrad').setAttribute('aria-pressed',st.mode==='grad');
+  $('c2l').hidden=$('angRow').hidden=st.mode!=='grad';
+  $('c1').value=st.c1;$('c1t').value=st.c1;$('c2').value=st.c2;$('c2t').value=st.c2;
+  $('ang').value=st.ang;$('angv').textContent=st.ang+'°';
+}
+function set(k,v){st[k]=v;last={...st};persist();sync();draw()}
+$('rad').oninput=e=>set('rad',+e.target.value);
+$('size').onchange=e=>{outSize=+e.target.value;persist();draw()};
+$('stroke').onchange=e=>set('stroke',e.target.checked);
+$('sw').oninput=e=>set('sw',+e.target.value);
+$('mSolid').onclick=()=>set('mode','solid');
+$('mGrad').onclick=()=>set('mode','grad');
+$('ang').oninput=e=>set('ang',+e.target.value);
+['c1','c2'].forEach(k=>{
+  $(k).oninput=e=>set(k,e.target.value);
+  $(k+'t').onchange=e=>{let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v))set(k,v.toLowerCase());else sync()};
+});
+let pk='c1';
+$('presets').innerHTML=PRESETS.map(c=>`<button style="background:${c}" data-c="${c}" aria-label="${c}" title="${c}"></button>`).join('');
+$('presets').onclick=e=>{const c=e.target.dataset.c;if(!c)return;if(st.mode==='grad'){set(pk,c);pk=pk==='c1'?'c2':'c1'}else set('c1',c)};
+$('applyAll').onclick=()=>{items.forEach(x=>x.set={...st});st=it().set;items.forEach((_,i)=>updThumb(i));msg(`${items.length}장 모두 같은 설정으로 바꿨어요.`)};
+
+// output
+const safe=s=>s.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'personacon';
+let dl=null;
+window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
+async function give(name,blob,ok){
+  if(dl){
+    try{await dl.save({filename:name,data:blob});msg(ok)}
+    catch(err){msg(err?.code==='declined'?'저장을 취소했어요.':'여기선 바로 저장이 안 돼요. 결과 이미지를 우클릭(모바일은 길게 눌러) 저장하거나 "이미지 복사"를 쓰세요.')}
+  }else{
+    try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}catch(e){}
+    msg('다운로드가 안 되면 결과 이미지를 우클릭(모바일은 길게 눌러) "이미지 저장"하거나 "이미지 복사"를 쓰세요.');
+  }
+}
+$('save').onclick=async()=>{if(!it())return;give(`${safe(it().name)}_${outSize}.png`,await toBlob(render(it(),outSize)),'저장했어요.')};
+$('saveAll').onclick=async()=>{
+  if(!items.length)return;
+  if(!window.JSZip){msg('ZIP 기능을 불러오지 못했어요. 한 장씩 저장해 주세요.');return}
+  msg('ZIP 만드는 중…');
+  const z=new JSZip(),used={};
+  for(const [i,x] of items.entries()){
+    let n=`${String(i+1).padStart(2,'0')}_${safe(x.name)}`;
+    if(used[n])n+=`_${i}`;used[n]=1;
+    z.file(`${n}_${outSize}.png`,await toBlob(render(x,outSize)));
+  }
+  give(`personacon_${items.length}장.zip`,await z.generateAsync({type:'blob'}),`${items.length}장을 ZIP으로 저장했어요.`);
+};
+$('copy').onclick=async()=>{
+  if(!it())return;
+  try{await navigator.clipboard.write([new ClipboardItem({'image/png':toBlob(render(it(),outSize))})]);msg('복사했어요. 원하는 곳에 붙여 넣으세요.')}
+  catch(e){msg('이 환경에선 복사가 막혀 있어요. 결과 이미지를 우클릭해서 "이미지 복사"를 쓰세요.')}
+};
+
+sync();strip();draw();
+}
+</script>
+</body>
+</html>
