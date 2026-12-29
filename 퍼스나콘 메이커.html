@@ -24,7 +24,7 @@ h1{font-size:clamp(26px,4vw,36px);line-height:1.05;margin:0;font-weight:800}
 header p{margin:0;color:var(--mute);font-size:15px}
 main{max-width:1100px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px}
 @media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
-.stage{background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.stage{align-self:start;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:18px;display:flex;flex-direction:column;align-items:center;gap:14px}
 #area{width:min(100%,420px);min-height:170px;display:grid;place-items:center;touch-action:none;cursor:grab;border-radius:14px}
 #area.drag{cursor:grabbing}
 #wrap{position:relative;width:var(--ev,420px);max-width:100%;aspect-ratio:1;border-radius:14px;background:repeating-conic-gradient(var(--chk1) 0 25%,var(--chk2) 0 50%) 0 0/24px 24px;touch-action:none;cursor:grab;overflow:hidden}
@@ -54,10 +54,6 @@ main{max-width:1100px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-tem
 .it img{width:100%;height:100%;display:block;border-radius:11px}
 .it .x{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:var(--ink);color:var(--panel);font-size:14px;line-height:24px;cursor:pointer;padding:0}
 .it .n{font-size:11px;color:var(--mute);text-align:center;margin-top:2px}
-.out{display:flex;gap:14px;align-items:center;justify-content:center;flex-wrap:wrap}
-.out img{width:75px;height:75px;display:block}
-.out figure{margin:0;text-align:center;font-size:12px;color:var(--mute)}
-.out figure img.big{width:var(--px,150px);height:auto;max-width:100%}
 </style>
 <header><h1>퍼스나콘 메이커</h1><p>이미지 붙여 넣기(Ctrl+V) · 드래그 · 파일 선택 → 위치 맞추고 저장 · 여러 장 동시 작업</p></header>
 <main>
@@ -76,7 +72,6 @@ main{max-width:1100px;margin:0 auto;padding:12px 16px 40px;display:grid;grid-tem
     <input id="file" type="file" accept="image/*" multiple hidden>
   </div>
   <div id="strip" aria-label="작업 목록"></div>
-  <div class="out" id="outs"></div>
   <div class="row">
     <button class="btn main" id="save" disabled>이 이미지 저장</button>
     <button class="btn main" id="saveAll" disabled>전체 ZIP 저장</button>
@@ -241,19 +236,14 @@ const toBlob=cnv=>new Promise(r=>cnv.toBlob(r,'image/png'));
 
 let tmr;
 function draw(){
-  if(cv.width!==outSize){cv.width=cv.height=outSize}
+  const V=it()?outSize:840; // 비어 있을 땐 큰 칸에 맞게 선명하게, 이미지가 있으면 저장 크기 1:1
+  if(cv.width!==V){cv.width=cv.height=V}
   wrap.style.setProperty('--ev',it()?outSize+'px':'420px');area.classList.toggle('has',!!it());
   syncNums();
-  paint(ctx,outSize,it(),st);
+  paint(ctx,V,it(),st);
   updQ();
   $('empty').style.display=it()?'none':'';
-  clearTimeout(tmr);tmr=setTimeout(()=>{updOut();updThumb(cur)},120);
-}
-function updOut(){
-  const box=$('outs');
-  if(!it()){box.innerHTML='';return}
-  const url=render(it(),outSize).toDataURL('image/png');
-  box.innerHTML=`<figure><img class="big" src="${url}" alt="결과" style="--px:${outSize}px"><figcaption>실제 크기 ${outSize}×${outSize} (우클릭·길게 눌러 저장 가능)</figcaption></figure>`;
+  clearTimeout(tmr);tmr=setTimeout(()=>updThumb(cur),120);
 }
 function updThumb(i){const x=items[i];if(!x)return;const el=document.querySelector(`[data-i="${i}"] img`);if(el)el.src=render(x,128).toDataURL('image/png')}
 function strip(){
@@ -371,10 +361,10 @@ window.claude?.use?.('downloads').then(d=>{dl=d}).catch(()=>{});
 async function give(name,blob,ok){
   if(dl){
     try{await dl.save({filename:name,data:blob});msg(ok)}
-    catch(err){msg(err?.code==='declined'?'저장을 취소했어요.':'여기선 바로 저장이 안 돼요. 결과 이미지를 우클릭(모바일은 길게 눌러) 저장하거나 "이미지 복사"를 쓰세요.')}
+    catch(err){msg(err?.code==='declined'?'저장을 취소했어요.':'여기선 바로 저장이 안 돼요. 편집 화면을 우클릭(모바일은 길게 눌러) 저장하거나 "이미지 복사"를 쓰세요.')}
   }else{
     try{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click()}catch(e){}
-    msg(ok+' (다운로드가 안 보이면 결과 이미지를 우클릭·길게 눌러 저장하세요)');
+    msg(ok+' (다운로드가 안 보이면 편집 화면을 우클릭·길게 눌러 저장하세요)');
   }
 }
 $('save').onclick=async()=>{if(!it())return;give(`${safe(it().name)}_${outSize}.png`,await toBlob(render(it(),outSize)),'저장했어요.')};
@@ -393,7 +383,7 @@ $('saveAll').onclick=async()=>{
 $('copy').onclick=async()=>{
   if(!it())return;
   try{await navigator.clipboard.write([new ClipboardItem({'image/png':toBlob(render(it(),outSize))})]);msg('복사했어요. 원하는 곳에 붙여 넣으세요.')}
-  catch(e){msg('이 환경에선 복사가 막혀 있어요. 결과 이미지를 우클릭해서 "이미지 복사"를 쓰세요.')}
+  catch(e){msg('이 환경에선 복사가 막혀 있어요. 편집 화면을 우클릭해서 "이미지 복사"를 쓰세요.')}
 };
 
 sync();strip();draw();
