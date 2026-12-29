@@ -101,6 +101,14 @@ select{height:40px;border:1px solid var(--line);border-radius:10px;background:va
   <div class="f"><label for="size">저장 크기</label>
     <select id="size"><option value="50">50 × 50</option><option value="100">100 × 100</option><option value="150" selected>150 × 150</option><option value="200">200 × 200</option><option value="250">250 × 250</option><option value="300">300 × 300</option></select><span></span></div>
 
+  <h2>보정</h2>
+  <div class="f"><label for="shp">선명도</label><input id="shp" type="range" min="0" max="100" step="1" value="0"><output id="shpv">0</output></div>
+  <div class="f"><label for="bri">밝기</label><input id="bri" type="range" min="-50" max="50" step="1" value="0"><output id="briv">0</output></div>
+  <div class="f"><label for="con">대비</label><input id="con" type="range" min="-50" max="50" step="1" value="0"><output id="conv">0</output></div>
+  <div class="f"><label for="sat">채도</label><input id="sat" type="range" min="-50" max="50" step="1" value="0"><output id="satv">0</output></div>
+  <div class="f"><label for="tmp">색온도</label><input id="tmp" type="range" min="-50" max="50" step="1" value="0"><output id="tmpv">0</output></div>
+  <div class="row" style="justify-content:flex-start;margin:6px 0 4px"><button class="btn" id="adjReset">보정 초기화</button></div>
+
   <h2>테두리 (안쪽)</h2>
   <label class="tog"><input type="checkbox" id="stroke" checked> 테두리 사용</label>
   <div id="strokeBox">
@@ -114,7 +122,7 @@ select{height:40px;border:1px solid var(--line);border-radius:10px;background:va
     <div class="f" id="angRow" hidden><label for="ang">방향</label><input id="ang" type="range" min="0" max="360" step="5" value="135"><output id="angv">135°</output></div>
   </div>
   <div class="row" style="justify-content:flex-start;margin-top:16px"><button class="btn" id="applyAll" disabled>이 설정을 전체에 적용</button></div>
-  <p class="note">모양·테두리 설정은 이미지마다 따로 기억돼요. 새로 넣는 이미지는 마지막에 쓴 설정으로 시작해요. 굵기는 150px 기준 값이고, 저장 크기를 키우면 같은 비율로 커져요.</p>
+  <p class="note">모양·보정·테두리 설정은 이미지마다 따로 기억돼요. 보정 슬라이더는 더블클릭하면 0으로 돌아가요. 새로 넣는 이미지는 마지막에 쓴 설정으로 시작해요. 굵기는 150px 기준 값이고, 저장 크기를 키우면 같은 비율로 커져요.</p>
 </section>
 </main>
 
@@ -136,7 +144,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
 const $=i=>document.getElementById(i);
 const cv=$('cv'),ctx=cv.getContext('2d'),wrap=$('wrap');
 const PRESETS=['#ffa064','#3c3981','#fc5182','#f673b7','#c692cd','#5bb8f0','#47c28a','#2a1622','#ffffff'];
-const DEF={rad:50,stroke:true,sw:4,mode:'solid',c1:'#fc5182',c2:'#ffa064',ang:135};
+const DEF={rad:50,stroke:true,sw:4,mode:'solid',c1:'#fc5182',c2:'#ffa064',ang:135,shp:0,bri:0,con:0,sat:0,tmp:0};
+const ADJ=['shp','bri','con','sat','tmp'];
 let last={...DEF},outSize=150;
 try{const v=JSON.parse(localStorage.getItem('pcon')||'{}');if(v.last)Object.assign(last,v.last);if([50,100,150,200,250,300].includes(v.size))outSize=v.size}catch(e){}
 const items=[];let cur=-1;
@@ -157,6 +166,7 @@ function paint(c,S,item,set){
     c.drawImage(src,(S-w)/2+item.ox*S,(S-h)/2+item.oy*S,w,h);
   }
   c.restore();
+  if(item)adjust(c,S,set);
   if(set.stroke){
     const lw=set.sw*S/150,h=lw/2;
     let col=set.c1;
@@ -175,6 +185,35 @@ function mips(im){
     L.push(n);c=n;
   }
   return L;
+}
+// 선명도(언샤프) + 밝기·대비·채도·색온도. 저장 크기 그대로의 픽셀에 적용
+function adjust(c,S,set){
+  const shp=set.shp||0,bri=set.bri||0,con=set.con||0,sat=set.sat||0,tmp=set.tmp||0;
+  if(!shp&&!bri&&!con&&!sat&&!tmp)return;
+  const id=c.getImageData(0,0,S,S),d=id.data;
+  if(shp){
+    const a=shp/100*1.2,src=new Uint8ClampedArray(d),W=S*4;
+    for(let y=1;y<S-1;y++)for(let x=1;x<S-1;x++){
+      const i=y*W+x*4;if(!src[i+3])continue;
+      const n=[i-4,i+4,i-W,i+W];
+      for(let ch=0;ch<3;ch++){
+        const v=src[i+ch];let s=0;
+        for(const j of n)s+=src[j+3]?src[j+ch]:v;
+        d[i+ch]=v+a*(4*v-s);
+      }
+    }
+  }
+  if(bri||con||sat||tmp){
+    const C=con*2.55,f=(259*(C+255))/(255*(259-C)),b=bri*1.28,k=1+sat/100,t=tmp*0.6;
+    for(let i=0;i<d.length;i+=4){
+      if(!d[i+3])continue;
+      let r=d[i]+b+t,g=d[i+1]+b,bl=d[i+2]+b-t;
+      r=f*(r-128)+128;g=f*(g-128)+128;bl=f*(bl-128)+128;
+      const gr=.299*r+.587*g+.114*bl;
+      d[i]=gr+(r-gr)*k;d[i+1]=gr+(g-gr)*k;d[i+2]=gr+(bl-gr)*k;
+    }
+  }
+  c.putImageData(id,0,0);
 }
 function render(item,S){const o=document.createElement('canvas');o.width=o.height=S;paint(o.getContext('2d'),S,item,item.set);return o}
 const toBlob=cnv=>new Promise(r=>cnv.toBlob(r,'image/png'));
@@ -254,6 +293,7 @@ $('fit').onclick=()=>{if(!it())return;setZoom(1);it().ox=it().oy=0;draw()};
 
 // controls
 function sync(){
+  ADJ.forEach(k=>{$(k).value=st[k]||0;const v=st[k]||0;$(k+'v').textContent=(v>0&&k!=='shp'?'+':'')+v+(k==='shp'?'%':'')});
   $('rad').value=st.rad;$('radv').textContent=st.rad>=50?'원':st.rad+'%';
   $('size').value=outSize;
   $('stroke').checked=st.stroke;$('strokeBox').hidden=!st.stroke;
@@ -271,6 +311,8 @@ $('sw').oninput=e=>set('sw',+e.target.value);
 $('mSolid').onclick=()=>set('mode','solid');
 $('mGrad').onclick=()=>set('mode','grad');
 $('ang').oninput=e=>set('ang',+e.target.value);
+ADJ.forEach(k=>{$(k).oninput=e=>set(k,+e.target.value);$(k).ondblclick=()=>set(k,0)});
+$('adjReset').onclick=()=>{ADJ.forEach(k=>st[k]=0);last={...st};persist();sync();draw()};
 ['c1','c2'].forEach(k=>{
   $(k).oninput=e=>set(k,e.target.value);
   $(k+'t').onchange=e=>{let v=e.target.value.trim();if(!v.startsWith('#'))v='#'+v;if(/^#[0-9a-f]{6}$/i.test(v))set(k,v.toLowerCase());else sync()};
@@ -278,7 +320,7 @@ $('ang').oninput=e=>set('ang',+e.target.value);
 let pk='c1';
 $('presets').innerHTML=PRESETS.map(c=>`<button style="background:${c}" data-c="${c}" aria-label="${c}" title="${c}"></button>`).join('');
 $('presets').onclick=e=>{const c=e.target.dataset.c;if(!c)return;if(st.mode==='grad'){set(pk,c);pk=pk==='c1'?'c2':'c1'}else set('c1',c)};
-$('applyAll').onclick=()=>{items.forEach(x=>x.set={...st});st=it().set;items.forEach((_,i)=>updThumb(i));msg(`${items.length}장 모두 같은 설정으로 바꿨어요.`)};
+$('applyAll').onclick=()=>{items.forEach(x=>x.set={...st});st=it().set;items.forEach((_,i)=>updThumb(i));msg(`${items.length}장 모두 같은 설정(모양·보정·테두리)으로 바꿨어요.`)};
 
 // output
 const safe=s=>s.replace(/[^\p{L}\p{N} ._-]/gu,'').trim()||'personacon';
