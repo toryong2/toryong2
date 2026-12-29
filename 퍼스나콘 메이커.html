@@ -167,9 +167,13 @@ function paint(c,S,item,set){
   if(item){
     const im=item.img,base=Math.max(S/im.width,S/im.height)*item.zoom;
     const w=im.width*base,h=im.height*base;
-    let src=im;for(const l of item.mips)if(l.width>=w)src=l; // smallest level still >= target: final step shrinks under 2x
-    c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
-    c.drawImage(src,(S-w)/2+item.ox*S,(S-h)/2+item.oy*S,w,h);
+    const dx=(S-w)/2+item.ox*S,dy=(S-h)/2+item.oy*S;
+    if(w<=im.width&&h<=im.height){ // 축소: 직접 면적 평균
+      scratch.width=scratch.height=S;scratch.getContext('2d').putImageData(resample(item,S,dx,dy,w,h),0,0);
+      c.drawImage(scratch,0,0);
+    }else{ // 확대(원본보다 크게): 브라우저 보간
+      c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';c.drawImage(im,dx,dy,w,h);
+    }
   }
   c.restore();
   if(item)adjust(c,S,set);
@@ -183,15 +187,54 @@ function paint(c,S,item,set){
     c.save();rr(c,h,h,S-lw,S-lw,Math.max(0,r-h));c.lineWidth=lw;c.strokeStyle=col;c.stroke();c.restore();
   }
 }
-function mips(im){
-  const L=[im];let c=im;
-  while(c.width>64&&c.height>64){
-    const n=document.createElement('canvas');n.width=Math.max(1,Math.round(c.width/2));n.height=Math.max(1,Math.round(c.height/2));
-    const x=n.getContext('2d');x.imageSmoothingEnabled=true;x.imageSmoothingQuality='high';x.drawImage(c,0,0,n.width,n.height);
-    L.push(n);c=n;
+// 원본을 픽셀 단위로 직접 줄이는 피라미드(브라우저·그래픽카드와 상관없이 같은 결과)
+function pyramid(im){
+  const c=document.createElement('canvas');c.width=im.width;c.height=im.height;
+  const x=c.getContext('2d');x.drawImage(im,0,0);
+  const d=x.getImageData(0,0,c.width,c.height).data;
+  for(let i=0;i<d.length;i+=4){const a=d[i+3];if(a<255){d[i]=d[i]*a/255;d[i+1]=d[i+1]*a/255;d[i+2]=d[i+2]*a/255}} // premultiplied
+  const L=[{w:c.width,h:c.height,d}];
+  let p=L[0];
+  while(p.w>=64&&p.h>=64){
+    const w=p.w>>1,h=p.h>>1,o=new Uint8ClampedArray(w*h*4),s=p.d,W=p.w*4;
+    for(let y=0;y<h;y++){let i0=(2*y)*W,i1=i0+W,j=y*w*4;
+      for(let xx=0;xx<w;xx++,i0+=8,i1+=8,j+=4){
+        o[j]=(s[i0]+s[i0+4]+s[i1]+s[i1+4]+2)>>2;o[j+1]=(s[i0+1]+s[i0+5]+s[i1+1]+s[i1+5]+2)>>2;
+        o[j+2]=(s[i0+2]+s[i0+6]+s[i1+2]+s[i1+6]+2)>>2;o[j+3]=(s[i0+3]+s[i0+7]+s[i1+3]+s[i1+7]+2)>>2;}}
+    p={w,h,d:o};L.push(p);
   }
   return L;
 }
+// 출력 픽셀마다 덮는 원본 면적을 정확히 평균(area average)
+function weights(n,off,size,srcN){
+  const k=srcN/size,list=[];
+  for(let x=0;x<n;x++){
+    const u0=(x-off)*k,u1=(x+1-off)*k,span=u1-u0,a=Math.max(0,u0),b=Math.min(srcN,u1),ws=[];
+    for(let i=Math.floor(a);i<b;i++){const ov=Math.min(b,i+1)-Math.max(a,i);if(ov>0)ws.push(i,ov/span)}
+    list.push(ws);
+  }
+  return list;
+}
+function resample(item,S,dx,dy,w,h){
+  let L=item.pyr[0];for(const l of item.pyr)if(l.w>=w*QF&&l.h>=h*QF)L=l; // 출력 1px당 원본 QF px 이상을 직접 평균
+  const wx=weights(S,dx,w,L.w),wy=weights(S,dy,h,L.h),sd=L.d,W=L.w;
+  let r0=Infinity,r1=-1;for(const ws of wy)for(let t=0;t<ws.length;t+=2){r0=Math.min(r0,ws[t]);r1=Math.max(r1,ws[t])}
+  const out=new ImageData(S,S),od=out.data;
+  if(r1<0)return out;
+  const rows=r1-r0+1,tmp=new Float32Array(rows*S*4);
+  for(let r=0;r<rows;r++){const base=(r0+r)*W*4;
+    for(let x=0;x<S;x++){const ws=wx[x];let R=0,G=0,B=0,A=0;
+      for(let t=0;t<ws.length;t+=2){const i=base+ws[t]*4,f=ws[t+1];R+=sd[i]*f;G+=sd[i+1]*f;B+=sd[i+2]*f;A+=sd[i+3]*f}
+      const j=(r*S+x)*4;tmp[j]=R;tmp[j+1]=G;tmp[j+2]=B;tmp[j+3]=A}}
+  for(let y=0;y<S;y++){const ws=wy[y];
+    for(let x=0;x<S;x++){let R=0,G=0,B=0,A=0;
+      for(let t=0;t<ws.length;t+=2){const j=((ws[t]-r0)*S+x)*4,f=ws[t+1];R+=tmp[j]*f;G+=tmp[j+1]*f;B+=tmp[j+2]*f;A+=tmp[j+3]*f}
+      const o=(y*S+x)*4;
+      if(A>0.5){const m=255/A;od[o]=R*m;od[o+1]=G*m;od[o+2]=B*m;od[o+3]=A}}}
+  return out;
+}
+const scratch=document.createElement('canvas');
+let QF=4;
 // 선명도(언샤프) + 밝기·대비·채도·색온도. 저장 크기 그대로의 픽셀에 적용
 function adjust(c,S,set){
   const shp=set.shp||0,bri=set.bri||0,con=set.con||0,sat=set.sat||0,tmp=set.tmp||0;
@@ -266,7 +309,7 @@ function select(i){
 function add(files){
   const imgs=[...files].filter(f=>f&&/^image\//.test(f.type));
   if(!imgs.length){msg('이미지 파일이 아니에요.');return}
-  Promise.all(imgs.map(f=>new Promise(res=>{const im=new Image();im.onload=()=>res({img:im,mips:mips(im),name:(f.name||'image').replace(/\.[^.]+$/,''),zoom:1,ox:0,oy:0,set:{...last}});im.onerror=()=>res(null);im.src=URL.createObjectURL(f)}))).then(list=>{
+  Promise.all(imgs.map(f=>new Promise(res=>{const im=new Image();im.onload=()=>res({img:im,pyr:pyramid(im),name:(f.name||'image').replace(/\.[^.]+$/,''),zoom:1,ox:0,oy:0,set:{...last}});im.onerror=()=>res(null);im.src=URL.createObjectURL(f)}))).then(list=>{
     const ok=list.filter(Boolean),start=items.length;
     items.push(...ok);
     if(ok.length)select(start);
@@ -289,7 +332,7 @@ $('strip').onclick=e=>{
 
 // pan / zoom
 const pts=new Map();let pinch=null;
-area.addEventListener('pointerdown',e=>{if(!it())return;area.setPointerCapture(e.pointerId);pts.set(e.pointerId,{x:e.clientX,y:e.clientY});area.classList.add('drag');if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:it().zoom}}});
+area.addEventListener('pointerdown',e=>{if(!it())return;area.setPointerCapture(e.pointerId);QF=2;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});area.classList.add('drag');if(pts.size===2){const [a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:it().zoom}}});
 area.addEventListener('pointermove',e=>{
   if(!pts.has(e.pointerId)||!it())return;
   const p=pts.get(e.pointerId),W=wrap.clientWidth;
@@ -298,7 +341,7 @@ area.addEventListener('pointermove',e=>{
   if(pts.size===2&&pinch){const [a,b]=[...pts.values()];setZoom(pinch.z*Math.hypot(a.x-b.x,a.y-b.y)/pinch.d)}
   draw();
 });
-const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size)area.classList.remove('drag')};
+const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null;if(!pts.size){area.classList.remove('drag');if(QF!==4){QF=4;draw()}}};
 area.addEventListener('pointerup',up);area.addEventListener('pointercancel',up);
 area.addEventListener('wheel',e=>{if(!it())return;e.preventDefault();setZoom(it().zoom*Math.exp(-(e.deltaY||e.deltaX)*(e.shiftKey?0.0003:0.0015)));draw()},{passive:false});
 wrap.addEventListener('keydown',e=>{if(!it())return;const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];if(k){e.preventDefault();const st_=e.shiftKey?0.2:1;it().ox+=k[0]*st_/outSize;it().oy+=k[1]*st_/outSize;draw()}});
